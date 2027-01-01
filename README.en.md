@@ -25,7 +25,7 @@ In this print, the prime tower becomes these 6 pieces:
 - The tower made of pieces uses 24.1 g; the normal one would use 22.9 g.
 - The block colors in the drawing just tell the pieces apart. In the print they come out mixed.
 - The pieces change with the model, the printer and the settings.
-- To try it, download the [penguin 3MF](https://github.com/brenorco/purga-legal/raw/main/exemplo/pinguim-4-cores.3mf) and pick a filament for each part.
+- To try it, download the [penguin 3MF](https://github.com/brenorco/purga-legal/raw/main/exemplo/pinguim-4-cores.3mf), an OrcaSlicer project for the Bambu Lab A1 with the 4 colors already set. With other settings or another printer, the tower pieces change.
 
 ## How to use it
 1. Turn on the prime tower (Process > Multimaterial).

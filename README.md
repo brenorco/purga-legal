@@ -25,7 +25,7 @@ Nesta impressão, a torre de purga vira estas 6 peças:
 - A torre em peças usa 24,1 g; a normal usaria 22,9 g.
 - As cores dos blocos no desenho só separam uma peça da outra. Na impressão, elas saem misturadas.
 - As peças mudam conforme o modelo, a impressora e os ajustes.
-- Para testar, baixe o [pinguim em 3MF](https://github.com/brenorco/purga-legal/raw/main/exemplo/pinguim-4-cores.3mf) e escolha um filamento para cada parte.
+- Para testar, baixe o [pinguim em 3MF](https://github.com/brenorco/purga-legal/raw/main/exemplo/pinguim-4-cores.3mf), um projeto do OrcaSlicer para a Bambu Lab A1, já com as 4 cores. Com outros ajustes ou outra impressora, as peças da torre mudam.
 
 ## Como usar
 1. Ligue a torre de purga (Processo > Multimaterial).
