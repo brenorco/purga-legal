@@ -39,7 +39,7 @@ OrcaSlicer 2.5 ou mais novo, bico de 0,4 mm, 2 cores ou mais do mesmo tipo de fi
 - Não use junto com o plugin OrcaBricks: deixe só um ligado.
 
 ## Acessos e licença
-- Lê o arquivo que você acabou de fatiar e troca só a torre de purga. Guarda os ajustes na pasta do próprio plugin. Não usa a internet, não fala com a impressora e não coleta dados.
+- Lê o arquivo que você acabou de fatiar e troca só a torre de purga. Guarda os ajustes na pasta que o Orca reserva para o plugin. Não usa a internet, não fala com a impressora e não coleta dados.
 - Licença MIT: pode usar, copiar e modificar, mantendo os avisos de autoria.
 - Dúvida ou problema, inclusive de segurança: avise no [GitHub](https://github.com/brenorco/purga-legal/issues) ou no Instagram.
 
