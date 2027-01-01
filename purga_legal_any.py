@@ -5,7 +5,7 @@
 # name = "PurgaLEGaL"
 # description = "Turns the prime tower into stackable blocks, always the same size. | Transforma a torre de purga em blocos de encaixar, sempre na mesma medida. English / Português."
 # author = "Breno Corrêa"
-# version = "1.6.0"
+# version = "1.6.1"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
 
@@ -618,7 +618,7 @@ function escolherIdioma() {
 """
 
 
-VERSAO = '1.6.0'
+VERSAO = '1.6.1'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'
