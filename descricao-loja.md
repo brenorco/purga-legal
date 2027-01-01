@@ -17,6 +17,8 @@ Em toda impressão com mais de uma cor, a impressora limpa o bico numa torre que
 ## Do que precisa
 OrcaSlicer 2.5 ou mais novo, bico de 0,4 mm, 2 cores ou mais do mesmo tipo de filamento, camada de 0,08 a 0,28 mm e primeira camada de 0,12 a 0,35 mm.
 
+**Recomendado: OrcaSlicer 2.6.0 ou mais novo**, assim que for lançado (hoje está em desenvolvimento). A correção que mostra as peças na prévia em todas as marcas já foi [proposta ao Orca](https://github.com/OrcaSlicer/OrcaSlicer/pull/17513), mas ainda não foi aceita. Na 2.5 o plugin funciona, só que sem essa prévia fora da Bambu Lab.
+
 ## Bom saber
 - **Ainda em teste.** Foi fatiado com perfis de Bambu Lab, Snapmaker, Anycubic, Creality, Flashforge, Prusa, Qidi, Sovol e Voron, mas ainda não foi impresso. Comece por uma peça pequena.
 - No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra as peças nas impressoras Bambu Lab. Nas outras, use "Ver os tijolos antes de exportar".
@@ -29,7 +31,7 @@ OrcaSlicer 2.5 ou mais novo, bico de 0,4 mm, 2 cores ou mais do mesmo tipo de fi
 - Dúvida ou problema, inclusive de segurança: avise no [GitHub](https://github.com/brenorco/purga-legal/issues) ou no Instagram.
 
 ## In English
-PurgaLEGaL prints the multicolor prime tower as stackable bricks instead of waste, always in the same size. Panel and help are in Portuguese. Sliced with many printer profiles, not printed yet: start with a small part.
+PurgaLEGaL prints the multicolor prime tower as stackable bricks instead of waste, always in the same size. Panel and help are in Portuguese. Sliced with many printer profiles, not printed yet: start with a small part. Works on OrcaSlicer 2.5; 2.6.0 or newer is recommended once released.
 
 ## Autor e crédito
 Feito por **Breno Corrêa**. Instagram: [@reisda3d](https://www.instagram.com/reisda3d). Código: [github.com/brenorco/purga-legal](https://github.com/brenorco/purga-legal).

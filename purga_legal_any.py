@@ -5,8 +5,7 @@
 # name = "PurgaLEGaL"
 # description = "Transforma a torre de purga em tijolos de encaixar, sempre na mesma medida. Painel em português, com ajuda e desenho 3D das peças. Usa o OrcaBricks, de Xalies (licença MIT)."
 # author = "Breno Corrêa"
-# version = "1.5.2"
-# type = "script"
+# version = "1.5.3"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
 
@@ -381,7 +380,7 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
 
 import orca  # noqa: E402  (só dentro do OrcaSlicer)
 
-VERSAO = '1.5.2'
+VERSAO = '1.5.3'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'
@@ -429,10 +428,9 @@ def ordem_dos_plugins(nomes, torre=None):
     return ([NOME_TORRE] if tem else []) + [n for n in nomes if n != NOME_TORRE and n not in NOMES_ANTIGOS]
 
 
-"""Parte comum da torre em tijolos: o que fala com o OrcaSlicer, o painel e a etapa do G-code.
+"""Parte comum dos nossos plugins do OrcaSlicer: lista de plugins do Processo, eventos, estilo e avisos do painel.
 
-Embutido por montar.py no plugin completo (plugin_orca.py) e no plugin só dos tijolos (plugin_tijolos.py).
-Cada um define antes: orca, log(), gravar_config(), NOME_TORRE e ordem_dos_plugins(nomes, torre=...).
+Embutido por montar.py em cada plugin. Cada um define antes: orca, log() e gravar_config().
 """
 
 
@@ -440,45 +438,13 @@ def gravar_plugins(nomes):
     orca.host.preset.process.update('slicing_pipeline_plugin', ';'.join('"%s"' % x for x in nomes))
 
 
-OPCOES_TORRE = ('enable_prime_tower', 'wipe_tower_wall_type', 'wipe_tower_rotation_angle', 'wipe_tower_no_sparse_layers',
-                'nozzle_diameter', 'layer_height', 'initial_layer_print_height')
-
-
-def alturas_das_pecas():
-    """(maior, menor) altura em mm das peças do projeto, somando todas as placas; (0, 0) se o Orca não entregou."""
-    try:
-        alturas = []
-        for o in orca.host.model().objects():
-            b = o.bounding_box
-            b = b() if callable(b) else b
-            if b.defined:
-                alturas.append(float(b.size[2]))
-        return (max(alturas), min(alturas)) if alturas else (0.0, 0.0)
-    except Exception:
-        return (0.0, 0.0)
-
-
-def placa_atual():
-    """Número da placa aberta no Orca (1, 2, 3...); None se ele não entregou."""
-    try:
-        n = int(orca.host.model().current_plate_index)
-        return n + 1 if n >= 0 else None
-    except Exception:
-        return None
-
-
-def torre_do_projeto():
-    """{'bambu', 'ligada', 'parede'...} da impressora e do processo abertos (vazio se o Orca não entregou)."""
+def eh_bambu():
+    """True ou False conforme a impressora aberta; None se o Orca não entregou."""
     try:
         b = orca.host.preset_bundle()
-        def ler(k):
-            return str(b.full_config_value(k) or '').strip().strip('"')
-        impressora = (ler('printer_model') + ' ' + ler('printer_settings_id')).lower()
-        return {'bambu': 'bambu' in impressora,
-                'ligada': ler('enable_prime_tower') not in ('0', 'false', 'False'), 'parede': ler('wipe_tower_wall_type'),
-                'espaco': ler('wipe_tower_extra_spacing'), 'config': {k: ler(k) for k in OPCOES_TORRE}}
+        return 'bambu' in ' '.join(str(b.full_config_value(k) or '') for k in ('printer_model', 'printer_settings_id')).lower()
     except Exception:
-        return {}
+        return None
 
 
 # Última versão do Orca conferida em que a prévia só relê o arquivo nas Bambu (pedido 17513 do Orca, ainda sem versão).
@@ -590,12 +556,118 @@ function secao(raiz, id, titulo, aberta, resumo, alerta) {
   return corpo; }
 """
 
+
+class PainelBase:
+    """Avisos e atualização da tela. Quem herda tem cfg, win e view()."""
+
+    versao_orca = ''
+
+    def ler_versao_orca(self):
+        """O Orca só responde na tarefa da tela: guarda na primeira vez que der."""
+        if not self.versao_orca:
+            try:
+                self.versao_orca = str(orca.host.app_info().get('version') or '')
+            except Exception:
+                pass
+        return self.versao_orca
+
+    def previa_nativa(self, bambu=False):
+        """A prévia do Orca mostra os tijolos logo ao fatiar? True, False ou None (versão nova, ainda sem saber)."""
+        if bambu:
+            return True
+        v, visto = self.ler_versao_orca(), self.cfg.get('previa_orca') or {}
+        if visto.get('versao') == v and v:
+            return bool(visto.get('mostra'))
+        n = re.match(r'(\d+)\.(\d+)\.(\d+)', v)
+        return None if n and tuple(map(int, n.groups())) > PREVIA_SO_BAMBU else False
+
+    def notar_previa(self, caminho):
+        """Aprende com o arquivo que o Orca entregou. Uma vez visto que mostra, uma exportação por cópia não desfaz."""
+        try:
+            v, mostra = self.versao_orca, arquivo_da_placa(caminho)
+            if not v or eh_bambu() is not False:
+                return
+            antes = self.cfg.get('previa_orca') or {}
+            if antes.get('versao') != v or (mostra and not antes.get('mostra')):
+                self.cfg['previa_orca'] = {'versao': v, 'mostra': mostra}; gravar_config(self.cfg)
+        except Exception:
+            log('notar prévia: ' + traceback.format_exc())      # nunca atrapalha os tijolos
+
+    def push_depois(self, depois=None):
+        """Atualiza o painel por fora do fatiamento: chamar a tela de dentro dele pode travar o Orca."""
+        def trabalho():
+            self.push()
+            if depois:
+                try:
+                    depois()
+                except Exception:
+                    log('aviso: ' + traceback.format_exc())
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def push(self):
+        try:
+            if self.win is not None and self.win.is_open():
+                self.win.post({'view': self.view()})
+        except Exception:
+            log('push: ' + traceback.format_exc())
+
+    def avisar(self, texto, tipo=''):
+        self.aviso, self.aviso_tipo = texto, tipo
+
+
+"""Torre em tijolos do PurgaLEGaL: o painel e a etapa do G-code. Usa painel_base.py, que montar.py põe antes.
+
+Quem embute define antes: NOME_TORRE e ordem_dos_plugins(nomes, torre=...).
+"""
+
+
+OPCOES_TORRE = ('enable_prime_tower', 'wipe_tower_wall_type', 'wipe_tower_rotation_angle', 'wipe_tower_no_sparse_layers',
+                'nozzle_diameter', 'layer_height', 'initial_layer_print_height')
+
+
+def alturas_das_pecas():
+    """(maior, menor) altura em mm das peças do projeto, somando todas as placas; (0, 0) se o Orca não entregou."""
+    try:
+        alturas = []
+        for o in orca.host.model().objects():
+            b = o.bounding_box
+            b = b() if callable(b) else b
+            if b.defined:
+                alturas.append(float(b.size[2]))
+        return (max(alturas), min(alturas)) if alturas else (0.0, 0.0)
+    except Exception:
+        return (0.0, 0.0)
+
+
+def placa_atual():
+    """Número da placa aberta no Orca (1, 2, 3...); None se ele não entregou."""
+    try:
+        n = int(orca.host.model().current_plate_index)
+        return n + 1 if n >= 0 else None
+    except Exception:
+        return None
+
+
+def torre_do_projeto():
+    """{'bambu', 'ligada', 'parede'...} da impressora e do processo abertos (vazio se o Orca não entregou)."""
+    try:
+        b = orca.host.preset_bundle()
+        def ler(k):
+            return str(b.full_config_value(k) or '').strip().strip('"')
+        impressora = (ler('printer_model') + ' ' + ler('printer_settings_id')).lower()
+        return {'bambu': 'bambu' in impressora,
+                'ligada': ler('enable_prime_tower') not in ('0', 'false', 'False'), 'parede': ler('wipe_tower_wall_type'),
+                'espaco': ler('wipe_tower_extra_spacing'), 'config': {k: ler(k) for k in OPCOES_TORRE}}
+    except Exception:
+        return {}
+
+
 JS_TORRE = r"""
 var ajudaTorre = false;
 var AJUDA_TORRE = [
   ['O que é', 'Ao trocar de cor, a impressora limpa o bico numa torre que iria para o lixo. Aqui essa torre é impressa como tijolos de encaixar, empilhados com uma camada fina entre eles que se solta com a mão.'],
   ['Como usar', '1. Ligue a torre de purga em Multimaterial. 2. Clique em "Ligar os tijolos". 3. Fatie. 4. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie. 5. Veja aqui o que vai sair.'],
-  ['Por que não aparece na prévia?', 'No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra os tijolos nas impressoras Bambu Lab. Nas outras marcas, o próprio Orca só chama o plugin ao exportar ou enviar: o arquivo sai com os tijolos, mas a prévia continua com a torre normal. Use "Ver os tijolos antes de exportar" para ver o desenho. A correção já foi proposta ao Orca; quando a sua versão tiver, o plugin percebe sozinho.'],
+  ['Por que não aparece na prévia?', 'No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra os tijolos nas impressoras Bambu Lab. Nas outras marcas, o próprio Orca só chama o plugin ao exportar ou enviar: o arquivo sai com os tijolos, mas a prévia continua com a torre normal. Use "Ver os tijolos antes de exportar" para ver o desenho. Recomendamos o OrcaSlicer 2.6.0 ou mais novo, assim que for lançado. A correção já foi proposta ao Orca; quando a sua versão tiver, o plugin percebe sozinho.'],
   ['Peça fina ou peça alta?', 'Um tijolo tem 9,6 mm de altura, o médio 6,4 mm e a placa 3,2 mm. Chaveiro de 3 mm: no máximo placas, e quase sempre fica a torre normal. A partir de uns 7 mm costuma compensar. Peça de 20 cm: vários andares de tijolos, e o Orca demora mais para preparar o arquivo: cerca de 1 minuto num projeto grande, até 4 minutos num enorme.'],
   ['Projeto com várias placas', 'Cada placa tem a sua torre, e os tijolos saem no lugar da torre daquela placa. O resultado aparece aqui placa por placa. Placa de uma cor só não tem torre, então não muda nada.'],
   ['Em qual impressora funciona', 'Em qualquer uma que troque de cor e imprima a torre de purga do Orca, com bico de 0,4 mm. Aqui não há lista de modelos: o arquivo é conferido e, se algo não fechar, sai a torre normal.'],
@@ -610,7 +682,7 @@ var AJUDA_TORRE = [
 // Quando os tijolos aparecem na prévia do próprio Orca: depende da impressora e da versão dele.
 function avisoPrevia(TT) {
   return TT.naPrevia ? 'Os tijolos entram ao fatiar e aparecem na prévia do Orca.' : TT.naPrevia === null ? 'Fatie para saber se o seu OrcaSlicer (' + TT.versaoOrca + ') já mostra os tijolos na prévia desta impressora. Se não mostrar, eles entram ao exportar ou enviar.' :
-    'No seu OrcaSlicer' + (TT.versaoOrca ? ' (' + TT.versaoOrca + ')' : '') + ', a prévia só mostra os tijolos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.';
+    'No seu OrcaSlicer' + (TT.versaoOrca ? ' (' + TT.versaoOrca + ')' : '') + ', a prévia só mostra os tijolos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.' + (/^2\.[0-5]\./.test(TT.versaoOrca || '') ? ' Recomendado: OrcaSlicer 2.6.0 ou mais novo, assim que for lançado.' : '');
 }
 function secaoTorre(raiz, titulo) {
   var TT = V.torre || {}, U = TT.ultima;
@@ -646,7 +718,7 @@ function secaoTorre(raiz, titulo) {
 CMDS_TORRE = ('arrumarTorre', 'aumentarTorre', 'preverTorre', 'verTijolos', 'ligarTorre')
 
 
-class PainelTorre:
+class PainelTorre(PainelBase):
     """Estado e ações da torre. Quem herda tem cfg, projeto, win, ocupado, trava e view()."""
 
     def iniciar_torre(self):
@@ -654,41 +726,8 @@ class PainelTorre:
         self.ver_torre = None        # placa com o desenho dos tijolos aberto
         self.torres = []             # resultado de cada placa, a mais nova primeiro (cada placa tem a sua torre)
 
-    versao_orca = ''
-
     def quantas_cores(self):
         return len(self.projeto)
-
-    def ler_versao_orca(self):
-        """O Orca só responde na tarefa da tela: guarda na primeira vez que der."""
-        if not self.versao_orca:
-            try:
-                self.versao_orca = str(orca.host.app_info().get('version') or '')
-            except Exception:
-                pass
-        return self.versao_orca
-
-    def previa_nativa(self, bambu=False):
-        """A prévia do Orca mostra os tijolos logo ao fatiar? True, False ou None (versão nova, ainda sem saber)."""
-        if bambu:
-            return True
-        v, visto = self.ler_versao_orca(), self.cfg.get('previa_orca') or {}
-        if visto.get('versao') == v and v:
-            return bool(visto.get('mostra'))
-        n = re.match(r'(\d+)\.(\d+)\.(\d+)', v)
-        return None if n and tuple(map(int, n.groups())) > PREVIA_SO_BAMBU else False
-
-    def notar_previa(self, caminho):
-        """Aprende com o arquivo que o Orca entregou. Uma vez visto que mostra, uma exportação por cópia não desfaz."""
-        try:
-            v, mostra = self.versao_orca, arquivo_da_placa(caminho)
-            if not v or torre_do_projeto().get('bambu', True):
-                return
-            antes = self.cfg.get('previa_orca') or {}
-            if antes.get('versao') != v or (mostra and not antes.get('mostra')):
-                self.cfg['previa_orca'] = {'versao': v, 'mostra': mostra}; gravar_config(self.cfg)
-        except Exception:
-            log('notar prévia: ' + traceback.format_exc())      # nunca atrapalha os tijolos
 
     def acao_torre(self, m):
         """Trata um clique da parte da torre. True = a ação já atualiza o painel sozinha."""
@@ -823,28 +862,6 @@ class PainelTorre:
             self.ocupado = ''
             self.push()
         threading.Thread(target=trabalho, daemon=True).start()
-
-    def push_depois(self, depois=None):
-        """Atualiza o painel por fora do fatiamento: chamar a tela de dentro dele pode travar o Orca."""
-        def trabalho():
-            self.push()
-            if depois:
-                try:
-                    depois()
-                except Exception:
-                    log('aviso: ' + traceback.format_exc())
-        threading.Thread(target=trabalho, daemon=True).start()
-
-    def push(self):
-        try:
-            if self.win is not None and self.win.is_open():
-                self.win.post({'view': self.view()})
-        except Exception:
-            log('push: ' + traceback.format_exc())
-
-    def avisar(self, texto, tipo=''):
-        self.aviso, self.aviso_tipo = texto, tipo
-
 
 def executar_torre(ctx, painel):
     """Etapa do fatiamento: troca a torre por tijolos no arquivo. Qualquer problema: o G-code fica como estava."""
