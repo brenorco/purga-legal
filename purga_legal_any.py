@@ -5,7 +5,7 @@
 # name = "PurgaLEGaL"
 # description = "Transforma a torre de purga em tijolos de encaixar, sempre na mesma medida. Painel em português, com ajuda e desenho 3D das peças. Usa o OrcaBricks, de Xalies (licença MIT)."
 # author = "Breno Corrêa"
-# version = "1.5.3"
+# version = "1.5.4"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
 
@@ -239,14 +239,14 @@ def _traduzir_pecas(niveis):
 CORES_DESENHO = ((0, 150, 136), (239, 131, 84), (79, 125, 201), (230, 180, 60), (160, 110, 190), (110, 170, 90))
 
 
-def desenho_svg(andares):
-    """Os tijolos em 3D (SVG), com os andares afastados para ver todos. Mesma vista do Orca: a frente da mesa fica embaixo."""
+def desenho_svg(andares, folga=12.0):
+    """Os tijolos em 3D (SVG), com os andares afastados para ver todos (folga=0: torre montada, sem os rótulos). Mesma vista do Orca: a frente da mesa fica embaixo."""
     if not andares:
         return ''
     todas = [p for a in andares for p in a['pecas']]
     x0, y0 = min(p['x'] for p in todas), min(p['y'] for p in todas)
     y1 = max(p['y'] + p['ny'] * PASSO for p in todas)
-    cx, cy, folga, labio = 0.866, 0.5, 12.0, 1.5
+    cx, cy, labio = 0.866, 0.5, 1.5
     pontos, saida = [], []
 
     def proj(x, y, z):
@@ -319,10 +319,11 @@ def desenho_svg(andares):
     esq, dir_ = min(p[0] for p in pontos), max(p[0] for p in pontos)
     cima, fundo = min(p[1] for p in pontos), max(p[1] for p in pontos)
     lado = proj(x0, y0, 0)[1]
-    for h, n in rotulos:
+    margem = 24 if folga else 4                            # espaço dos rótulos
+    for h, n in rotulos if folga else ():
         saida.append('<text x="%.1f" y="%.1f" font-size="4" font-family="sans-serif" fill="#8a8f94" text-anchor="end">%dº andar</text>' % (esq - 3, lado - h, n))
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%.1f %.1f %.1f %.1f">%s</svg>' % (
-        esq - 24, cima - 3, dir_ - esq + 28, fundo - cima + 6, ''.join(saida))
+        esq - margem, cima - 3, dir_ - esq + margem + 4, fundo - cima + 6, ''.join(saida))
 
 
 def cores_usadas(texto):
@@ -380,7 +381,7 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
 
 import orca  # noqa: E402  (só dentro do OrcaSlicer)
 
-VERSAO = '1.5.3'
+VERSAO = '1.5.4'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'

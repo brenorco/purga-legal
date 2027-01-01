@@ -30,7 +30,8 @@ jobs:
             --rawfile description "$DESCRIPTION_FILE" --arg description_path "$DESCRIPTION_FILE" \
             '{version: $version, description: $description, description_path: $description_path}
              + (if $changelog == "" then {} else {changelog: $changelog} end)')"
-          args=(-F "metadata=$metadata")
+          # --form-string: com -F, um ";" na descrição cortaria o texto
+          args=(--form-string "metadata=$metadata")
           for file in $PLUGIN_FILES; do args+=(-F "files=@$file"); done
           status="$(curl -sS -o response.json -w '%{http_code}' \
             -H "Authorization: Bearer $oidc_token" "${args[@]}" "$PUBLISH_URL")"

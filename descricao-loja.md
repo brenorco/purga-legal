@@ -7,6 +7,19 @@ Em toda impressão com mais de uma cor, a impressora limpa o bico numa torre que
 - **Decide sozinho**: se não compensa (peça fina, torre pequena), sai a torre normal e ele diz o motivo.
 - **Painel e ajuda em português.** Não usa a internet.
 
+## Exemplo: um pinguim de 4 cores
+![O pinguim, a torre de purga que ele gera, os andares separados e uma poltrona montada com as mesmas peças](imagens/exemplo-montagem.png)
+
+Nesta impressão, a torre de purga vira estas 6 peças:
+
+![1 tijolo 1×4, 2 tijolos 2×4, 2 tijolos 2×2 e 1 tijolo médio 2×4, com as medidas](imagens/exemplo-pecas.png)
+
+- Os desenhos vêm de um fatiamento real (Bambu Lab A1, camada de 0,16 mm). Ainda não são fotos de peças impressas.
+- A torre em peças usa 24,1 g; a normal usaria 22,9 g.
+- As cores dos tijolos no desenho só separam uma peça da outra. Na impressão, elas saem misturadas.
+- As peças mudam conforme o modelo, a impressora e os ajustes.
+- Para testar, baixe o [pinguim em 3MF](https://github.com/brenorco/purga-legal/raw/main/exemplo/pinguim-4-cores.3mf) e escolha um filamento para cada parte.
+
 ## Como usar
 1. Ligue a torre de purga (Processo > Multimaterial).
 2. Abra a aba **PurgaLEGaL** e clique em **Ligar os tijolos**.
