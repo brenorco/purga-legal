@@ -5,7 +5,7 @@
 # name = "PurgaLEGaL"
 # description = "Transforma a torre de purga em tijolos de encaixar, sempre na mesma medida. Painel em português, com ajuda e desenho 3D das peças. Usa o OrcaBricks, de Xalies (licença MIT)."
 # author = "Breno Corrêa"
-# version = "1.5.4"
+# version = "1.5.5"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
 
@@ -381,7 +381,7 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
 
 import orca  # noqa: E402  (só dentro do OrcaSlicer)
 
-VERSAO = '1.5.4'
+VERSAO = '1.5.5'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'
@@ -389,6 +389,8 @@ NOMES_ANTIGOS = ('Torre de tijolos',)          # sai da lista do Processo ao lig
 PASTA = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(PASTA, 'purga_legal.settings.json')
 LOG = os.path.join(PASTA, 'purga_legal.log')
+ICONE = os.path.join(PASTA, 'purga_legal_aba.svg')
+ICONE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="-27 -27.2 47.2 47.2"><polygon points="-20.6,12.0 -20.6,2.4 -13.7,6.3 -6.9,10.3 -6.9,19.9" fill="#DDA62E"/><polygon points="-6.9,19.9 -6.9,10.3 3.3,4.3 13.6,-1.6 13.6,8.0" fill="#B08323"/><polygon points="-20.6,2.4 -0.0,-9.5 13.6,-1.6 -6.9,10.3" fill="#FFC83C"/><path d="M-3.0,-7.3 L-3.0,-5.6 A3.0,1.7 0 0 0 3.0,-5.6 L3.0,-7.3 Z" fill="#C6942A"/><ellipse cx="0.0" cy="-7.3" rx="3.0" ry="1.7" fill="#FFC83C"/><path d="M-9.9,-3.3 L-9.9,-1.6 A3.0,1.7 0 0 0 -3.8,-1.6 L-3.8,-3.3 Z" fill="#C6942A"/><ellipse cx="-6.9" cy="-3.3" rx="3.0" ry="1.7" fill="#FFC83C"/><path d="M3.8,-3.3 L3.8,-1.6 A3.0,1.7 0 0 0 9.9,-1.6 L9.9,-3.3 Z" fill="#C6942A"/><ellipse cx="6.9" cy="-3.3" rx="3.0" ry="1.7" fill="#FFC83C"/><path d="M-16.9,0.7 L-16.9,2.4 A3.0,1.7 0 0 0 -10.8,2.4 L-10.8,0.7 Z" fill="#C6942A"/><ellipse cx="-13.8" cy="0.7" rx="3.0" ry="1.7" fill="#FFC83C"/><path d="M-3.0,0.7 L-3.0,2.4 A3.0,1.7 0 0 0 3.0,2.4 L3.0,0.7 Z" fill="#C6942A"/><ellipse cx="0.0" cy="0.7" rx="3.0" ry="1.7" fill="#FFC83C"/><path d="M-9.9,4.7 L-9.9,6.4 A3.0,1.7 0 0 0 -3.8,6.4 L-3.8,4.7 Z" fill="#C6942A"/><ellipse cx="-6.9" cy="4.7" rx="3.0" ry="1.7" fill="#FFC83C"/><polygon points="-20.6,-9.6 -20.6,-19.2 -13.7,-15.2 -6.9,-11.3 -6.9,-1.7" fill="#DB784D"/><polygon points="-6.9,-1.7 -6.9,-11.3 -0.0,-15.2 6.7,-19.2 6.7,-9.6" fill="#AC5E3C"/><polygon points="-20.6,-19.2 -6.9,-27.1 6.7,-19.2 -6.9,-11.3" fill="#FF925E"/><path d="M-9.9,-24.9 L-9.9,-23.2 A3.0,1.7 0 0 0 -3.8,-23.2 L-3.8,-24.9 Z" fill="#BF6843"/><ellipse cx="-6.9" cy="-24.9" rx="3.0" ry="1.7" fill="#FF925E"/><path d="M-16.9,-20.9 L-16.9,-19.2 A3.0,1.7 0 0 0 -10.8,-19.2 L-10.8,-20.9 Z" fill="#BF6843"/><ellipse cx="-13.8" cy="-20.9" rx="3.0" ry="1.7" fill="#FF925E"/><path d="M-3.0,-20.9 L-3.0,-19.2 A3.0,1.7 0 0 0 3.0,-19.2 L3.0,-20.9 Z" fill="#BF6843"/><ellipse cx="0.0" cy="-20.9" rx="3.0" ry="1.7" fill="#FF925E"/><path d="M-9.9,-16.9 L-9.9,-15.2 A3.0,1.7 0 0 0 -3.8,-15.2 L-3.8,-16.9 Z" fill="#BF6843"/><ellipse cx="-6.9" cy="-16.9" rx="3.0" ry="1.7" fill="#FF925E"/></svg>'
 
 
 LADOS = ('float', 'right', 'left', 'bottom')     # posição do painel; a primeira é o padrão (não encosta em nada)
@@ -1114,6 +1116,17 @@ if hasattr(getattr(orca, 'pages', None), 'PagesPluginCapabilityBase'):
     class AbaTijolos(orca.pages.PagesPluginCapabilityBase):
         def get_name(self):
             return NOME_ABA
+
+        def get_icon(self):
+            """O Orca pede o caminho de um arquivo: grava o ícone na pasta do plugin. Sem ele, a aba fica só com o nome."""
+            try:
+                if not os.path.exists(ICONE) or open(ICONE, encoding='utf-8').read() != ICONE_SVG:
+                    with open(ICONE, 'w', encoding='utf-8') as f:
+                        f.write(ICONE_SVG)
+                return ICONE.replace(os.sep, '/')
+            except Exception:
+                log('ícone: ' + traceback.format_exc())
+                return ''
 
         def get_ui(self):
             p = painel()
