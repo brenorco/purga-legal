@@ -11,7 +11,7 @@ env:
   PLUGIN_FILES: "purga_legal_any.py"
   DESCRIPTION_FILE: "descricao-loja.md"
   # Endereço "Release workflow URL", que aparece em Edit plugin > GitHub publishing. Não é senha.
-  PUBLISH_URL: "COLE-AQUI-O-ENDERECO-DA-LOJA"
+  PUBLISH_URL: "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/5b0faf5d-f5b8-44ef-b625-23633cdd3e59/releases"
 jobs:
   publicar:
     runs-on: ubuntu-latest

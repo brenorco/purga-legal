@@ -5,7 +5,7 @@
 # name = "PurgaLEGaL"
 # description = "Transforma a torre de purga em tijolos de encaixar, sempre na mesma medida. Painel em português, com ajuda e desenho 3D das peças. Usa o OrcaBricks, de Xalies (licença MIT)."
 # author = "Breno Corrêa"
-# version = "1.5.1"
+# version = "1.5.2"
 # type = "script"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
@@ -381,7 +381,7 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
 
 import orca  # noqa: E402  (só dentro do OrcaSlicer)
 
-VERSAO = '1.5.1'
+VERSAO = '1.5.2'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'
