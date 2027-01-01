@@ -3,14 +3,14 @@
 #
 # [tool.orcaslicer.plugin]
 # name = "PurgaLEGaL"
-# description = "Transforma a torre de purga em tijolos de encaixar, sempre na mesma medida. Painel em português, com ajuda e desenho 3D das peças. Usa o OrcaBricks, de Xalies (licença MIT)."
+# description = "Turns the prime tower into stackable blocks, always the same size. | Transforma a torre de purga em blocos de encaixar, sempre na mesma medida. English / Português."
 # author = "Breno Corrêa"
-# version = "1.5.6"
+# version = "1.6.0"
 # ///
 """PurgaLEGaL - plugin do OrcaSlicer 2.5+.
 
-Arquivo GERADO por montar.py. Motor: OrcaBricks 0.8.3, de Sonny Gilbert "Xalies" (MIT, licença em TIJOLOS_LICENCA), com
-mudanças: altura das peças travada na medida padrão, painel em português e desenho 3D.
+Arquivo GERADO por montar.py. Criado por Breno Corrêa. Só a divisão da torre em blocos no G-code vem do OrcaBricks
+0.8.3, de Sonny Gilbert "Xalies" (MIT, licença em TIJOLOS_LICENCA), adaptada para travar a altura das peças na medida padrão.
 
 Uso: Plugins > Instalar do arquivo > purga_legal_any.py. Liga em Processo > "Plugin de Pipeline de Fatiamento" >
 PurgaLEGaL, na aba "PurgaLEGaL" do alto do Orca ou no painel, que abre pela lista de Plugins. Quem manda é o Processo: o plugin nunca se liga sozinho.
@@ -25,7 +25,7 @@ import time
 import traceback
 import types
 
-"""Torre de purga em tijolos: decide quando vale a pena e chama o OrcaBricks (MIT, de Sonny Gilbert "Xalies").
+"""Torre de purga em blocos: decide quando vale a pena e chama o OrcaBricks (MIT, de Sonny Gilbert "Xalies").
 
 Chaveiro fino x peça alta: em vez de adivinhar pela altura, monta a torre e compara o filamento. Se gastar bem mais que a
 torre normal (ex.: chaveiro com cores só nas primeiras camadas), o G-code fica como estava.
@@ -58,21 +58,21 @@ FOLGA_TIJOLOS_G = 0.5              # ...mais meio grama (torres pequenas)
 _ORCA_DO_MOTOR = 'try:\n    import orca\nexcept ImportError:\n    orca = None\n'
 _MOTOR = {'m': None}
 _RE_GRAMAS = re.compile(r'bricks ([\d.]+) g vs normal tower ([\d.]+) g')
-_PECAS = (('medium brick', 'tijolo médio'), ('corner slope', 'rampa de canto'), ('brick', 'tijolo'), ('plate', 'placa'),
+_PECAS = (('medium brick', 'bloco médio'), ('corner slope', 'rampa de canto'), ('brick', 'bloco'), ('plate', 'placa'),
           ('tile', 'placa lisa'), ('slope', 'rampa'))
 _MOTIVOS = {
     'Prime tower missing': 'Este fatiamento não tem torre de purga. Ligue a torre em Multimaterial.',
     'Mixed filament types': 'A peça mistura tipos de filamento que não colam entre si (ex.: PLA e PETG).',
     'The prime tower is rotated': 'A torre está girada. Deixe a rotação da torre em 0°.',
-    'Prime tower is too small': 'A torre é pequena demais para um tijolo.',
+    'Prime tower is too small': 'A torre é pequena demais para um bloco.',
     'The prime tower needs more room': 'A torre é pequena para a purga desta peça.',
     'The tower needs more room': 'A torre é pequena para a purga desta peça.',
     'The prime tower skips layers': 'A torre pula camadas. Desligue "Sem camadas esparsas" em Multimaterial.',
-    'Extra tower filament limit is too low': 'Os tijolos gastariam mais filamento que a torre normal.',
+    'Extra tower filament limit is too low': 'Os blocos gastariam mais filamento que a torre normal.',
 }
 
 
-# O motor arredonda a altura da peça para a camada mais próxima (tijolo de 9,48 a 9,72 mm). Aqui cada camada muda centésimos
+# O motor arredonda a altura da peça para a camada mais próxima (bloco de 9,48 a 9,72 mm). Aqui cada camada muda centésimos
 # e a peça fecha na medida padrão, para encaixar com a de qualquer outra impressão.
 _MEDIDA_EXATA = '''
 def _medida_exata(out, base, corpo, pino, afunda=0.0):
@@ -168,7 +168,7 @@ def no_padrao(medida):
 
 
 def requisitos(c):
-    """O mínimo para os tijolos saírem no padrão, antes de fatiar. c = configuração lida do Orca (textos) + 'cores' e 'altura'.
+    """O mínimo para os blocos saírem no padrão, antes de fatiar. c = configuração lida do Orca (textos) + 'cores' e 'altura'.
     Devolve [{'ok', 'texto', 'corrigir'}]; corrigir = {opção: valor} que o painel pode aplicar."""
     def num(k):
         try:
@@ -182,8 +182,8 @@ def requisitos(c):
     item(str(c.get('enable_prime_tower')) not in ('0', 'false', 'False'), 'Torre de purga ligada', 'A torre de purga está desligada',
          {'enable_prime_tower': '1'})
     if not c.get('bambu'):                       # na Bambu a torre já sai larga o bastante
-        item(c.get('wipe_tower_wall_type') in ('rib', '', None), 'Torre quase quadrada (parede "rib")',
-             'A torre "%s" costuma ficar estreita demais para as peças' % {'rectangle': 'retângulo'}.get(c.get('wipe_tower_wall_type'), c.get('wipe_tower_wall_type')), {'wipe_tower_wall_type': 'rib'})
+        item(c.get('wipe_tower_wall_type') in ('rib', '', None), 'Torre quase quadrada (parede "Nervura")',
+             'A torre "%s" costuma ficar estreita demais para as peças' % {'rectangle': 'Retângulo', 'cone': 'Cone'}.get(c.get('wipe_tower_wall_type'), c.get('wipe_tower_wall_type')), {'wipe_tower_wall_type': 'rib'})
     item(not num('wipe_tower_rotation_angle'), 'Torre reta na mesa', 'A torre está girada', {'wipe_tower_rotation_angle': '0'})
     item(str(c.get('wipe_tower_no_sparse_layers')) not in ('1', 'true', 'True'), 'Torre em todas as camadas', 'A torre pula camadas',
          {'wipe_tower_no_sparse_layers': '0'})
@@ -206,10 +206,10 @@ def previsao_por_altura(altura, menor=None):
     if altura < 3:
         return 'Peça de %s mm: no máximo placas finas, e quase sempre fica a torre normal.' % _mm(altura)
     if altura < 7:
-        return 'Peça de %s mm: um andar de placas ou tijolos médios, se compensar.' % _mm(altura)
+        return 'Peça de %s mm: um andar de placas ou blocos médios, se compensar.' % _mm(altura)
     if altura < 12:
-        return 'Peça de %s mm: um andar de tijolos.' % _mm(altura)
-    return 'Peça de %s mm: cerca de %d andares de tijolos, se as cores forem até o topo.' % (_mm(altura), max(1, round(altura / 12.0)))
+        return 'Peça de %s mm: um andar de blocos.' % _mm(altura)
+    return 'Peça de %s mm: cerca de %d andares de blocos, se as cores forem até o topo.' % (_mm(altura), max(1, round(altura / 12.0)))
 
 
 def _mm(v):
@@ -240,7 +240,7 @@ CORES_DESENHO = ((0, 150, 136), (239, 131, 84), (79, 125, 201), (230, 180, 60), 
 
 
 def desenho_svg(andares, folga=12.0):
-    """Os tijolos em 3D (SVG), com os andares afastados para ver todos (folga=0: torre montada, sem os rótulos). Mesma vista do Orca: a frente da mesa fica embaixo."""
+    """Os blocos em 3D (SVG), com os andares afastados para ver todos (folga=0: torre montada, sem os rótulos). Mesma vista do Orca: a frente da mesa fica embaixo."""
     if not andares:
         return ''
     todas = [p for a in andares for p in a['pecas']]
@@ -333,14 +333,14 @@ def cores_usadas(texto):
 
 
 def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
-    """Troca a torre do arquivo por tijolos, se valer a pena. Devolve {'feito', 'motivo', 'gramas', 'normal', 'pecas'}.
+    """Troca a torre do arquivo por blocos, se valer a pena. Devolve {'feito', 'motivo', 'gramas', 'normal', 'pecas'}.
     Quando não faz, o arquivo não é tocado. gravar=False só calcula (para mostrar antes de exportar)."""
     m = motor_tijolos()
     with open(caminho, encoding='utf-8', errors='surrogateescape', newline='') as f:
         texto = f.read()
     r = {'feito': False, 'motivo': '', 'gramas': None, 'normal': None, 'pecas': []}
     if m.MARK in texto:
-        r['motivo'] = 'A torre já estava em tijolos (o plugin OrcaBricks também está ligado? Deixe só um).'
+        r['motivo'] = 'A torre já estava em blocos (o plugin OrcaBricks também está ligado? Deixe só um).'
         return r
     if not re.search(r'prime tower', texto, re.I) and cores_usadas(texto) < 2:
         r.update(motivo='Esta placa usa uma cor só: não precisa de torre.', sem_torre=True)
@@ -352,13 +352,13 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
     try:
         novo, msg, info = m.process_gcode(texto, dict(PADRAO), config)
     except m.Skip as e:
-        r['motivo'] = _MOTIVOS.get(e.title, 'Não deu para montar tijolos nesta torre.')
+        r['motivo'] = _MOTIVOS.get(e.title, 'Não deu para montar blocos nesta torre.')
         r['detalhe'] = '%s: %s' % (e.title, e)
         return r
     medidas = info.get('medidas') or []
     r['incompletas'] = sum(not x['completa'] for x in medidas)
     if not medidas or r['incompletas'] == len(medidas):
-        r['motivo'] = 'Esta peça é baixa demais: nenhum andar de tijolos ficaria completo.'
+        r['motivo'] = 'Esta peça é baixa demais: nenhum andar de blocos ficaria completo.'
         return r
     if m.PITCH != PASSO or any(not no_padrao(x) for x in medidas if x['completa']):
         r['motivo'] = 'As peças não sairiam na medida padrão e não encaixariam nas outras.'
@@ -368,7 +368,7 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
     if g:
         r['gramas'], r['normal'] = float(g.group(1)), float(g.group(2))
         if limitar and r['gramas'] > r['normal'] * FOLGA_TIJOLOS + FOLGA_TIJOLOS_G:
-            r['motivo'] = ('Não compensa nesta peça: os tijolos gastariam %s g e a torre normal gasta %s g. É comum em peça fina ou '
+            r['motivo'] = ('Não compensa nesta peça: os blocos gastariam %s g e a torre normal gasta %s g. É comum em peça fina ou '
                            'com as cores só nas primeiras camadas.' % tuple(('%.1f' % x).replace('.', ',') for x in (r['gramas'], r['normal'])))
             return r
     r['pecas'] = _traduzir_pecas(info.get('preview_levels'))
@@ -381,7 +381,244 @@ def torre_em_tijolos(caminho, config=None, limitar=True, gravar=True):
 
 import orca  # noqa: E402  (só dentro do OrcaSlicer)
 
-VERSAO = '1.5.6'
+"""Inglês do PurgaLEGaL. Embutido por montar.py. O português é o texto original e a chave; {} é um pedaço que varia."""
+INGLES = {
+    # aba e painel
+    'Fecha o painel e devolve o espaço. Os blocos continuam ligados.': 'Closes the panel and gives the space back. The blocks stay on.',
+    'Fechar': 'Close',
+    'Blocos': 'Blocks',
+    'Carregando...': 'Loading...',
+    'Ajustes do painel': 'Panel settings',
+    'Posição do painel': 'Panel position',
+    'Flutuante': 'Floating', 'Direita': 'Right', 'Esquerda': 'Left', 'Embaixo': 'Bottom',
+    'Abrir este painel junto com o Orca': 'Open this panel when Orca starts',
+    'Para abrir de novo depois de fechar: Plugins > "PurgaLEGaL (painel / panel)".': 'To open it again after closing: Plugins > "PurgaLEGaL (painel / panel)".',
+    'Idioma': 'Language',
+    'Automático (igual ao Orca)': 'Automatic (same as Orca)',
+    'Português': 'Português', 'English': 'English',
+    'PurgaLEGaL v{} · criado por Breno Corrêa · Instagram @reisda3d': 'PurgaLEGaL v{} · created by Breno Corrêa · Instagram @reisda3d',
+    'Painel aberto': 'Panel opened',
+    # estado
+    'desligada': 'off', 'ligada': 'on',
+    'blocos no último arquivo': 'blocks in the last file',
+    'última placa é de uma cor': 'last plate has one color',
+    'torre normal no último arquivo': 'normal tower in the last file',
+    'Como funciona': 'How it works',
+    'Como funciona a torre em blocos': 'How the block tower works',
+    '? Como funciona': '? How it works', '? Fechar ajuda': '? Close help',
+    'A torre de purga sai como blocos de encaixar em vez de ir para o lixo. Se a torre for pequena ou não compensar (peça fina, por exemplo), sai a torre normal.':
+        'The prime tower is printed as stackable blocks instead of becoming waste. If the tower is too small or it is not worth it (a thin model, for example), the normal tower is printed.',
+    'Falta para os blocos funcionarem:': 'Still needed for the blocks to work:',
+    '✗ {}': '✗ {}', '✓ {}': '✓ {}',
+    'Arrumar para mim': 'Fix it for me',
+    '✓ Tudo certo com a configuração da torre.': '✓ The tower settings are all good.',
+    'Placa {} · {}:': 'Build plate {} · {}:', 'Placa {}:': 'Build plate {}:', 'Arquivo · {}:': 'File · {}:', 'Arquivo:': 'File:',
+    'ao exportar vai sair {}.': 'on export you will get {}.',
+    'vai sair {}.': 'you will get {}.',
+    'uma cor só, não precisa de torre.': 'one color only, no tower needed.',
+    'ao exportar fica a torre normal.': 'on export the normal tower stays.',
+    'ficou a torre normal.': 'the normal tower was kept.',
+    'Filamento: {} g (torre normal: {} g).': 'Filament: {} g (normal tower: {} g).',
+    'Fechar o desenho': 'Close the drawing', 'Ver os blocos': 'Show the blocks',
+    'Desenho dos blocos desta placa, andar por andar': 'Drawing of the blocks on this plate, level by level',
+    'Os andares estão afastados só para você ver todos. As cores do desenho separam as peças; na impressão saem misturadas, com as sobras de cada troca.':
+        'The levels are spread apart only so you can see them all. The colors in the drawing just tell the pieces apart; in the print they come out mixed, from the leftovers of each color change.',
+    '{}º andar': 'Level {}',
+    'Aumentar a torre': 'Make the tower bigger',
+    'Ver os blocos antes de exportar': 'See the blocks before exporting',
+    'Desligar os blocos': 'Turn blocks off', 'Ligar os blocos': 'Turn blocks on',
+    # prévia do Orca
+    'Os blocos entram ao fatiar e aparecem na prévia do Orca.': 'The blocks are added when you slice and show up in the Orca preview.',
+    'Fatie para saber se o seu OrcaSlicer ({}) já mostra os blocos na prévia desta impressora. Se não mostrar, eles entram ao exportar ou enviar.':
+        'Slice to find out whether your OrcaSlicer ({}) already shows the blocks in the preview for this printer. If it does not, they are added when you export or send.',
+    'No seu OrcaSlicer ({}), a prévia só mostra os blocos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.':
+        'In your OrcaSlicer ({}), the preview only shows the blocks on Bambu Lab printers. On this one they are added when you export or send, and the preview keeps showing the normal tower.',
+    'No seu OrcaSlicer, a prévia só mostra os blocos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.':
+        'In your OrcaSlicer, the preview only shows the blocks on Bambu Lab printers. On this one they are added when you export or send, and the preview keeps showing the normal tower.',
+    'Recomendado: OrcaSlicer 2.6.0 ou mais novo, assim que for lançado.': 'Recommended: OrcaSlicer 2.6.0 or newer, once it is released.',
+    # ajuda
+    'O que é': 'What it is',
+    'Ao trocar de cor, a impressora limpa o bico numa torre que iria para o lixo. Aqui essa torre é impressa como blocos de encaixar, empilhados com uma camada fina entre eles que se solta com a mão.':
+        'At every color change the printer cleans the nozzle on a tower that would be thrown away. Here that tower is printed as stackable blocks, piled up with a thin layer between them that comes off by hand.',
+    'Como usar': 'How to use it',
+    '1. Ligue a torre de purga em Multimaterial. 2. Clique em "Ligar os blocos". 3. Fatie. 4. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie. 5. Veja aqui o que vai sair.':
+        '1. Turn on the prime tower under Multimaterial. 2. Click "Turn blocks on". 3. Slice. 4. On Bambu Lab printers the blocks are added when you slice; on other printers, export or send. 5. See here what you will get.',
+    '1. Ligue a torre de purga em Multimaterial. 2. Deixe "PurgaLEGaL" na lista de plugins do Processo, em primeiro. 3. Fora da Bambu, mude a parede da torre para "Nervura" (rib) e confira o lugar dela na mesa. 4. Fatie. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie.':
+        '1. Turn on the prime tower under Multimaterial. 2. Keep "PurgaLEGaL" first in the Process plugin list. 3. On printers other than Bambu Lab, set the tower wall type to "Rib" and check where the tower sits on the plate. 4. Slice. On Bambu Lab printers the blocks are added when you slice; on other printers, export or send.',
+    'Por que não aparece na prévia?': 'Why is it not in the preview?',
+    'No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra os blocos nas impressoras Bambu Lab. Nas outras marcas, o próprio Orca só chama o plugin ao exportar ou enviar: o arquivo sai com os blocos, mas a prévia continua com a torre normal. Use "Ver os blocos antes de exportar" para ver o desenho. Recomendamos o OrcaSlicer 2.6.0 ou mais novo, assim que for lançado. A correção já foi proposta ao Orca; quando a sua versão tiver, o plugin percebe sozinho.':
+        'In OrcaSlicer 2.5.5 and earlier, the preview only shows the blocks on Bambu Lab printers. For other brands, Orca itself only calls the plugin when you export or send: the file has the blocks, but the preview keeps showing the normal tower. Use "See the blocks before exporting" to see the drawing. We recommend OrcaSlicer 2.6.0 or newer, once it is released. The fix has already been proposed to Orca; when your version has it, the plugin will notice by itself.',
+    'Peça fina ou peça alta?': 'Thin or tall model?',
+    'Um bloco tem 9,6 mm de altura, o médio 6,4 mm e a placa 3,2 mm. Chaveiro de 3 mm: no máximo placas, e quase sempre fica a torre normal. A partir de uns 7 mm costuma compensar. Peça de 20 cm: vários andares de blocos, e o Orca demora mais para preparar o arquivo: cerca de 1 minuto num projeto grande, até 4 minutos num enorme.':
+        'A block is 9.6 mm tall, a medium one 6.4 mm and a plate 3.2 mm. A 3 mm keychain gives plates at most, and almost always keeps the normal tower. From about 7 mm up it is usually worth it. A 20 cm model gives many levels of blocks, and Orca takes longer to prepare the file: about 1 minute for a large project, up to 4 minutes for a huge one.',
+    'Projeto com várias placas': 'Projects with several build plates',
+    'Cada placa tem a sua torre, e os blocos saem no lugar da torre daquela placa. O resultado aparece aqui placa por placa. Placa de uma cor só não tem torre, então não muda nada.':
+        'Each build plate has its own tower, and the blocks replace the tower of that plate. The result is shown here plate by plate. A one-color plate has no tower, so nothing changes.',
+    'Em qual impressora funciona': 'Which printers it works with',
+    'Em qualquer uma que troque de cor e imprima a torre de purga do Orca, com bico de 0,4 mm. Aqui não há lista de modelos: o arquivo é conferido e, se algo não fechar, sai a torre normal.':
+        'Any printer that changes colors and prints the Orca prime tower, with a 0.4 mm nozzle. There is no list of models: the file is checked and, if something does not fit, the normal tower is printed.',
+    'Tamanho da torre': 'Tower size',
+    'O que conta é a área, não só a largura. A torre "Nervura" (rib), quase quadrada, é a melhor. Fora da Bambu, o plugin escolhe essa parede sozinho. Aumentar a largura na torre "Retângulo" pode piorar, porque ela fica mais curta.':
+        'What counts is the area, not just the width. The almost square "Rib" tower is the best. On printers other than Bambu Lab, the plugin picks that wall type by itself. Making a "Rectangle" tower wider can make things worse, because it gets shorter.',
+    'O que conta é a área, não só a largura. A torre "Nervura" (rib), quase quadrada, é a melhor. Fora da Bambu, escolha essa parede. Aumentar a largura na torre "Retângulo" pode piorar, porque ela fica mais curta.':
+        'What counts is the area, not just the width. The almost square "Rib" tower is the best. On printers other than Bambu Lab, choose that wall type. Making a "Rectangle" tower wider can make things worse, because it gets shorter.',
+    'Depois de imprimir': 'After printing',
+    'Separe os andares com a mão e tire a camada fina de baixo de cada peça. As cores saem misturadas: é a sobra das trocas.':
+        'Separate the levels by hand and peel the thin layer off the bottom of each piece. The colors come out mixed: they are the leftovers of the color changes.',
+    'A torre pode encostar na peça?': 'Can the tower touch the model?',
+    'Os blocos saem dentro da área que o Orca reservou para a torre (no máximo 1 mm a mais de cada lado, e só se houver espaço). Mas mudar a parede da torre muda o tamanho dela: depois de ligar, olhe a torre na mesa e fatie de novo. Nos nossos testes o Orca não fatiou quando ela encostava na peça.':
+        'The blocks stay inside the area Orca reserved for the tower (at most 1 mm more on each side, and only if there is room). But changing the tower wall type changes its size: after turning the blocks on, look at the tower on the plate and slice again. In our tests Orca refused to slice when the tower touched the model.',
+    'Medida padrão': 'Standard size',
+    'Toda peça sai na mesma medida, em qualquer impressora, camada ou primeira camada: 8 mm entre pinos, pino de 4,98 × 1,7 mm, altura de 9,6, 6,4 ou 3,2 mm. Por isso uma peça de hoje foi feita para encaixar na de outra impressão. Se não fechar nessa medida, sai a torre normal.':
+        'Every piece comes out in the same size on any printer, layer height or first layer: 8 mm between studs, 4.98 × 1.7 mm studs, 9.6, 6.4 or 3.2 mm tall. That way a piece printed today is made to fit one from another print. If it cannot match that size, the normal tower is printed.',
+    'O mínimo': 'The minimum',
+    'Bico de 0,4 mm, 2 cores ou mais do mesmo tipo de filamento, camada de 0,08 a 0,28 mm e primeira camada de 0,12 a 0,35 mm. O painel confere e avisa o que falta.':
+        '0.4 mm nozzle, 2 or more colors of the same filament type, layer height from 0.08 to 0.28 mm and first layer from 0.12 to 0.35 mm. The panel checks this and tells you what is missing.',
+    'Encaixe apertado ou frouxo': 'Tight or loose fit',
+    'Varia com a impressora e o filamento. Faça a primeira vez numa peça pequena e confira antes de usar numa impressão longa.':
+        'It varies with the printer and the filament. Try it first with a small model and check the fit before using it on a long print.',
+    'Se não der certo': 'If it does not work',
+    'O arquivo fica com a torre normal e o motivo aparece aqui. As cores da peça e a limpeza do bico não mudam.':
+        'The file keeps the normal tower and the reason is shown here. The colors of your model and the nozzle cleaning do not change.',
+    'Quem fez': 'Who made it',
+    'O PurgaLEGaL foi criado por Breno Corrêa (@reisda3d): a medida padrão, as conferências, o painel, o desenho 3D e a ajuda. Só a parte que divide a torre em blocos no arquivo de impressão vem do OrcaBricks, de Xalies (licença MIT), adaptada aqui. Se você tiver o plugin OrcaBricks, não ligue os dois juntos.':
+        'PurgaLEGaL was created by Breno Corrêa (@reisda3d): the standard size, the checks, the panel, the 3D drawing and the help. Only the part that splits the tower into blocks in the print file comes from OrcaBricks, by Xalies (MIT license), adapted here. If you have the OrcaBricks plugin, do not turn both on at once.',
+    # tela do Processo
+    'Com "PurgaLEGaL" na lista de plugins do Processo, a torre de purga sai como blocos de encaixar. Para desligar, tire da lista. Salve o perfil de processo para manter.':
+        'With "PurgaLEGaL" in the Process plugin list, the prime tower is printed as stackable blocks. To turn it off, remove it from the list. Save the process preset to keep it.',
+    '✗ {}. Mude a parede da torre para "Nervura" (rib).': '✗ {}. Change the tower wall type to "Rib".',
+    'Não há medida para ajustar: ela é fixa, para as peças de impressões diferentes encaixarem. Para ver o desenho dos blocos: aba "PurgaLEGaL", no alto do Orca.':
+        'There is no size to set: it is fixed, so pieces from different prints fit together. To see the drawing of the blocks: "PurgaLEGaL" tab, at the top of Orca.',
+    # conferência antes de fatiar
+    '2 cores ou mais no projeto': '2 or more colors in the project',
+    'Precisa de 2 cores ou mais: sem troca de cor não há torre': 'It needs 2 or more colors: without color changes there is no tower',
+    'Torre de purga ligada': 'Prime tower on', 'A torre de purga está desligada': 'The prime tower is off',
+    'Torre quase quadrada (parede "Nervura")': 'Almost square tower ("Rib" wall)',
+    'A torre "{}" costuma ficar estreita demais para as peças': 'The "{}" tower is usually too narrow for the pieces',
+    'Retângulo': 'Rectangle', 'Cone': 'Cone',
+    'Torre reta na mesa': 'Tower straight on the plate', 'A torre está girada': 'The tower is rotated',
+    'Torre em todas as camadas': 'Tower on every layer', 'A torre pula camadas': 'The tower skips layers',
+    'Bico de 0,4 mm': '0.4 mm nozzle', 'O padrão das peças é para bico de 0,4 mm': 'The standard pieces are made for a 0.4 mm nozzle',
+    'Camada entre 0,08 e 0,28 mm': 'Layer height between 0.08 and 0.28 mm', 'Use camada entre 0,08 e 0,28 mm': 'Use a layer height between 0.08 and 0.28 mm',
+    'Primeira camada entre 0,12 e 0,35 mm': 'First layer between 0.12 and 0.35 mm', 'Use primeira camada entre 0,12 e 0,35 mm': 'Use a first layer between 0.12 and 0.35 mm',
+    'Peças de {} a {} mm neste projeto: cada placa tem a sua torre e é avaliada sozinha.': 'Models from {} to {} mm in this project: each build plate has its own tower and is checked separately.',
+    'Peça de {} mm: no máximo placas finas, e quase sempre fica a torre normal.': '{} mm model: thin plates at most, and the normal tower almost always stays.',
+    'Peça de {} mm: um andar de placas ou blocos médios, se compensar.': '{} mm model: one level of plates or medium blocks, if it is worth it.',
+    'Peça de {} mm: um andar de blocos.': '{} mm model: one level of blocks.',
+    'Peça de {} mm: cerca de {} andares de blocos, se as cores forem até o topo.': '{} mm model: about {} levels of blocks, if the colors go all the way up.',
+    # motivos da torre normal
+    'Este fatiamento não tem torre de purga. Ligue a torre em Multimaterial.': 'This slice has no prime tower. Turn it on under Multimaterial.',
+    'A peça mistura tipos de filamento que não colam entre si (ex.: PLA e PETG).': 'The model mixes filament types that do not stick to each other (e.g. PLA and PETG).',
+    'A torre está girada. Deixe a rotação da torre em 0°.': 'The tower is rotated. Set the tower rotation to 0°.',
+    'A torre é pequena demais para um bloco.': 'The tower is too small for a block.',
+    'A torre é pequena para a purga desta peça.': 'The tower is too small for the purge of this model.',
+    'A torre pula camadas. Desligue "Sem camadas esparsas" em Multimaterial.': 'The tower skips layers. Turn off "No sparse layers" under Multimaterial.',
+    'Os blocos gastariam mais filamento que a torre normal.': 'The blocks would use more filament than the normal tower.',
+    'A torre já estava em blocos (o plugin OrcaBricks também está ligado? Deixe só um).': 'The tower was already made of blocks (is the OrcaBricks plugin on too? Keep only one).',
+    'Esta placa usa uma cor só: não precisa de torre.': 'This build plate uses one color only: no tower needed.',
+    'O padrão das peças é para bico de 0,4 mm.': 'The standard pieces are made for a 0.4 mm nozzle.',
+    'Não deu para montar blocos nesta torre.': 'It was not possible to build blocks in this tower.',
+    'Esta peça é baixa demais: nenhum andar de blocos ficaria completo.': 'This model is too short: no level of blocks would be complete.',
+    'As peças não sairiam na medida padrão e não encaixariam nas outras.': 'The pieces would not match the standard size and would not fit the others.',
+    'Não compensa nesta peça: os blocos gastariam {} g e a torre normal gasta {} g. É comum em peça fina ou com as cores só nas primeiras camadas.':
+        'Not worth it for this model: the blocks would use {} g and the normal tower uses {} g. This is common with thin models or when the colors are only in the first layers.',
+    'Deu erro ao montar os blocos ({}).': 'Something went wrong while building the blocks ({}).',
+    # peças
+    '{} bloco {}': '{} block {}', '{} blocos {}': '{} blocks {}',
+    '{} bloco médio {}': '{} medium block {}', '{} blocos médios {}': '{} medium blocks {}',
+    '{} placa {}': '{} plate {}', '{} placas {}': '{} plates {}',
+    '{} placa lisa {}': '{} smooth plate {}', '{} placas lisas {}': '{} smooth plates {}',
+    '{} rampa {}': '{} slope {}', '{} rampas {}': '{} slopes {}',
+    '{} rampa de canto {}': '{} corner slope {}', '{} rampas de canto {}': '{} corner slopes {}',
+    '{} (redondo)': '{} (round)', '{} (redondos)': '{} (round)', '{} (redonda)': '{} (round)', '{} (redondas)': '{} (round)',
+    # avisos
+    'Torre ajustada. Ela pode mudar de tamanho: confira o lugar na mesa. Fatie de novo e salve o perfil de processo para manter.':
+        'Tower adjusted. It may change size: check where it sits on the plate. Slice again and save the process preset to keep it.',
+    'Não consegui ajustar a torre: {}.': 'I could not adjust the tower: {}.',
+    'PurgaLEGaL ligado. Fatie de novo. Salve o perfil de processo para manter.': 'PurgaLEGaL is on. Slice again. Save the process preset to keep it.',
+    'PurgaLEGaL ligado. Mudei a parede da torre para "Nervura" (rib), que dá espaço para as peças: a torre muda de tamanho, confira o lugar dela na mesa. Fatie de novo. Salve o perfil de processo para manter.':
+        'PurgaLEGaL is on. I changed the tower wall type to "Rib", which makes room for the pieces: the tower changes size, so check where it sits on the plate. Slice again. Save the process preset to keep it.',
+    'PurgaLEGaL desligado: volta a torre normal. Fatie de novo.': 'PurgaLEGaL is off: the normal tower is back. Slice again.',
+    'Não consegui mudar: {}. Mude à mão: Processo > "Plugin de Pipeline de Fatiamento" > PurgaLEGaL, antes dos outros.':
+        'I could not change it: {}. Do it by hand: Process > "Slicing Pipeline Plugin" > PurgaLEGaL, before the others.',
+    'Calculando os blocos... Num projeto grande leva cerca de 1 minuto.': 'Working out the blocks... A large project takes about 1 minute.',
+    'O Orca vai pedir permissão para ler o arquivo fatiado. Responda Sim e clique de novo.': 'Orca will ask for permission to read the sliced file. Answer Yes and click again.',
+    'O arquivo fatiado não existe mais. Fatie de novo.': 'The sliced file no longer exists. Slice again.',
+    'Não consegui calcular os blocos ({}).': 'I could not work out the blocks ({}).',
+    'Deu erro: {}': 'Something went wrong: {}',
+    'PurgaLEGaL: sem G-code': 'PurgaLEGaL: no G-code',
+    'Torre em blocos: {}': 'Block tower: {}',
+    'Torre normal mantida. {}': 'Normal tower kept. {}',
+    'Placa {}: {}': 'Build plate {}: {}',
+}
+# do mais específico (mais letras fixas) para o mais geral
+MOLDES = [(k, INGLES[k]) for k in sorted((k for k in INGLES if '{}' in k), key=lambda k: -len(k))]
+_RE_MOLDES = [(re.compile('^' + '(.+?)'.join(re.escape(x) for x in k.split('{}')) + '$', re.S), v) for k, v in MOLDES]
+
+
+def em_ingles(texto):
+    """Traduz um texto pronto da tela, com os pedaços que variam. O que não conhece volta igual (o teste cobra)."""
+    s = texto.strip()
+    if not s:
+        return texto
+    novo = INGLES.get(s)
+    if novo is None:
+        for molde, v in _RE_MOLDES:
+            m = molde.match(s)
+            if m:
+                novo = v
+                for g in m.groups():
+                    novo = novo.replace('{}', em_ingles(g), 1)
+                break
+    if novo is None:
+        novo = ', '.join(em_ingles(x) for x in s.split(', ')) if ', ' in s else re.sub(r'^(\d+),(\d+)$', r'\1.\2', s)
+    return texto.replace(s, novo, 1)
+
+
+def idioma_do_orca():
+    """'pt' ou 'en' conforme o idioma do OrcaSlicer: português é português, qualquer outro fica em inglês.
+    '' quando ele não responde: app_info só vale na tarefa da tela."""
+    for ler in (lambda: orca.host.app_language(), lambda: orca.host.app_info().get('language')):
+        try:
+            codigo = str(ler() or '').lower()
+        except Exception:
+            continue
+        if codigo:
+            return 'pt' if codigo.startswith('pt') else 'en'
+    return ''
+
+
+# A mesma tradução dentro da página: todo texto passa por h(), então a tela muda de idioma inteira de uma vez.
+JS_IDIOMA = ('var INGLES = ' + json.dumps(INGLES, ensure_ascii=False).replace('<', '\\u003c') + ';') + r"""
+var MOLDES = Object.keys(INGLES).filter(function (k) { return k.indexOf('{}') >= 0; }).sort(function (a, b) { return b.length - a.length; }).map(function (k) {
+  return [new RegExp('^' + k.split('{}').map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('([^]+?)') + '$'), INGLES[k]]; });
+var SEM_INGLES = [];
+function tx(texto, parte) {
+  if (!V || V.idioma !== 'en' || typeof texto !== 'string') return texto;
+  var s = texto.trim(), novo = Object.prototype.hasOwnProperty.call(INGLES, s) ? INGLES[s] : null;
+  if (!s) return texto;
+  for (var i = 0; novo === null && i < MOLDES.length; i++) {
+    var m = s.match(MOLDES[i][0]);
+    if (m) { var n = 1; novo = MOLDES[i][1].replace(/\{\}/g, function () { return tx(m[n++], true); }); } }
+  if (novo === null && s.indexOf(', ') >= 0 && parte) novo = s.split(', ').map(function (x) { return tx(x, true); }).join(', ');
+  if (novo === null) { novo = s.replace(/^(\d+),(\d+)$/, '$1.$2'); if (!parte && /[a-zà-ú]{2}/i.test(s) && s !== 'PurgaLEGaL') SEM_INGLES.push(s); }
+  return texto.replace(s, function () { return novo; }); }
+var h_original = h;
+h = function (tag, attrs, kids) {
+  var a = {}, aria = {};
+  for (var k in attrs || {}) { if (/^aria-/.test(k)) aria[k] = tx(attrs[k], k !== 'aria-label'); else a[k] = k === 'alt' ? tx(attrs[k]) : k === 'title' ? attrs[k].split('\n').map(function (x) { return tx(x); }).join('\n') : attrs[k]; }
+  var e = h_original(tag, a, (kids || []).map(function (c) { return tx(c); }));
+  for (var r in aria) e.setAttribute(r, aria[r]);
+  return e; };
+function escolherIdioma() {
+  var s = h('select', {'aria-label': 'Idioma'}, [['', 'Automático (igual ao Orca)'], ['pt', 'Português'], ['en', 'English']].map(function (o) {
+    return h('option', {value: o[0], selected: (V.idiomaEscolhido || '') === o[0]}, [o[1]]); }));
+  s.addEventListener('change', function () { var v = s.value; send({cmd: 'idioma', valor: v}); });
+  return h('label', {class: 'small'}, [h('span', {class: 'muted'}, ['Idioma']), ' ', s]); }
+"""
+
+
+VERSAO = '1.6.0'
 TITULO = 'PurgaLEGaL'
 NOME_TORRE = 'PurgaLEGaL'
 NOME_ABA = 'PurgaLEGaL'
@@ -431,6 +668,8 @@ def ler_config():
     c.setdefault('abrir_junto', False)        # o painel abre pela lista de Plugins; abrir com o Orca é escolha do usuário
     if c.get('lado') not in LADOS:
         c['lado'] = 'float'
+    if c.get('idioma') not in ('pt', 'en'):
+        c['idioma'] = ''                      # vazio: acompanha o idioma do Orca
     return c
 
 
@@ -443,7 +682,7 @@ def gravar_config(c):
 
 
 def ordem_dos_plugins(nomes, torre=None):
-    """A torre vai antes dos outros: um plugin que envia ou copia o arquivo precisa receber os tijolos prontos."""
+    """A torre vai antes dos outros: um plugin que envia ou copia o arquivo precisa receber os blocos prontos."""
     tem = NOME_TORRE in nomes if torre is None else torre
     return ([NOME_TORRE] if tem else []) + [n for n in nomes if n != NOME_TORRE and n not in NOMES_ANTIGOS]
 
@@ -635,7 +874,7 @@ class PainelBase:
         self.aviso, self.aviso_tipo = texto, tipo
 
 
-"""Torre em tijolos do PurgaLEGaL: o painel e a etapa do G-code. Usa painel_base.py, que montar.py põe antes.
+"""Torre em blocos do PurgaLEGaL: o painel e a etapa do G-code. Usa painel_base.py, que montar.py põe antes.
 
 Quem embute define antes: NOME_TORRE e ordem_dos_plugins(nomes, torre=...).
 """
@@ -685,53 +924,55 @@ def torre_do_projeto():
 JS_TORRE = r"""
 var ajudaTorre = false;
 var AJUDA_TORRE = [
-  ['O que é', 'Ao trocar de cor, a impressora limpa o bico numa torre que iria para o lixo. Aqui essa torre é impressa como tijolos de encaixar, empilhados com uma camada fina entre eles que se solta com a mão.'],
-  ['Como usar', '1. Ligue a torre de purga em Multimaterial. 2. Clique em "Ligar os tijolos". 3. Fatie. 4. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie. 5. Veja aqui o que vai sair.'],
-  ['Por que não aparece na prévia?', 'No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra os tijolos nas impressoras Bambu Lab. Nas outras marcas, o próprio Orca só chama o plugin ao exportar ou enviar: o arquivo sai com os tijolos, mas a prévia continua com a torre normal. Use "Ver os tijolos antes de exportar" para ver o desenho. Recomendamos o OrcaSlicer 2.6.0 ou mais novo, assim que for lançado. A correção já foi proposta ao Orca; quando a sua versão tiver, o plugin percebe sozinho.'],
-  ['Peça fina ou peça alta?', 'Um tijolo tem 9,6 mm de altura, o médio 6,4 mm e a placa 3,2 mm. Chaveiro de 3 mm: no máximo placas, e quase sempre fica a torre normal. A partir de uns 7 mm costuma compensar. Peça de 20 cm: vários andares de tijolos, e o Orca demora mais para preparar o arquivo: cerca de 1 minuto num projeto grande, até 4 minutos num enorme.'],
-  ['Projeto com várias placas', 'Cada placa tem a sua torre, e os tijolos saem no lugar da torre daquela placa. O resultado aparece aqui placa por placa. Placa de uma cor só não tem torre, então não muda nada.'],
+  ['O que é', 'Ao trocar de cor, a impressora limpa o bico numa torre que iria para o lixo. Aqui essa torre é impressa como blocos de encaixar, empilhados com uma camada fina entre eles que se solta com a mão.'],
+  ['Como usar', '1. Ligue a torre de purga em Multimaterial. 2. Clique em "Ligar os blocos". 3. Fatie. 4. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie. 5. Veja aqui o que vai sair.'],
+  ['Por que não aparece na prévia?', 'No OrcaSlicer 2.5.5 e anteriores, a prévia só mostra os blocos nas impressoras Bambu Lab. Nas outras marcas, o próprio Orca só chama o plugin ao exportar ou enviar: o arquivo sai com os blocos, mas a prévia continua com a torre normal. Use "Ver os blocos antes de exportar" para ver o desenho. Recomendamos o OrcaSlicer 2.6.0 ou mais novo, assim que for lançado. A correção já foi proposta ao Orca; quando a sua versão tiver, o plugin percebe sozinho.'],
+  ['Peça fina ou peça alta?', 'Um bloco tem 9,6 mm de altura, o médio 6,4 mm e a placa 3,2 mm. Chaveiro de 3 mm: no máximo placas, e quase sempre fica a torre normal. A partir de uns 7 mm costuma compensar. Peça de 20 cm: vários andares de blocos, e o Orca demora mais para preparar o arquivo: cerca de 1 minuto num projeto grande, até 4 minutos num enorme.'],
+  ['Projeto com várias placas', 'Cada placa tem a sua torre, e os blocos saem no lugar da torre daquela placa. O resultado aparece aqui placa por placa. Placa de uma cor só não tem torre, então não muda nada.'],
   ['Em qual impressora funciona', 'Em qualquer uma que troque de cor e imprima a torre de purga do Orca, com bico de 0,4 mm. Aqui não há lista de modelos: o arquivo é conferido e, se algo não fechar, sai a torre normal.'],
-  ['Tamanho da torre', 'O que conta é a área, não só a largura. A torre "rib", quase quadrada, é a melhor. Fora da Bambu, o plugin escolhe essa parede sozinho. Aumentar a largura na torre "retângulo" pode piorar, porque ela fica mais curta.'],
+  ['Tamanho da torre', 'O que conta é a área, não só a largura. A torre "Nervura" (rib), quase quadrada, é a melhor. Fora da Bambu, o plugin escolhe essa parede sozinho. Aumentar a largura na torre "Retângulo" pode piorar, porque ela fica mais curta.'],
   ['Depois de imprimir', 'Separe os andares com a mão e tire a camada fina de baixo de cada peça. As cores saem misturadas: é a sobra das trocas.'],
-  ['A torre pode encostar na peça?', 'Os tijolos saem dentro da área que o Orca reservou para a torre (no máximo 1 mm a mais de cada lado, e só se houver espaço). Mas mudar a parede da torre muda o tamanho dela: depois de ligar, olhe a torre na mesa e fatie de novo. Nos nossos testes o Orca não fatiou quando ela encostava na peça.'],
+  ['A torre pode encostar na peça?', 'Os blocos saem dentro da área que o Orca reservou para a torre (no máximo 1 mm a mais de cada lado, e só se houver espaço). Mas mudar a parede da torre muda o tamanho dela: depois de ligar, olhe a torre na mesa e fatie de novo. Nos nossos testes o Orca não fatiou quando ela encostava na peça.'],
   ['Medida padrão', 'Toda peça sai na mesma medida, em qualquer impressora, camada ou primeira camada: 8 mm entre pinos, pino de 4,98 × 1,7 mm, altura de 9,6, 6,4 ou 3,2 mm. Por isso uma peça de hoje foi feita para encaixar na de outra impressão. Se não fechar nessa medida, sai a torre normal.'],
   ['O mínimo', 'Bico de 0,4 mm, 2 cores ou mais do mesmo tipo de filamento, camada de 0,08 a 0,28 mm e primeira camada de 0,12 a 0,35 mm. O painel confere e avisa o que falta.'],
   ['Encaixe apertado ou frouxo', 'Varia com a impressora e o filamento. Faça a primeira vez numa peça pequena e confira antes de usar numa impressão longa.'],
   ['Se não der certo', 'O arquivo fica com a torre normal e o motivo aparece aqui. As cores da peça e a limpeza do bico não mudam.'],
-  ['Crédito', 'Usa o OrcaBricks, de Xalies (licença MIT). Não ligue o plugin OrcaBricks original junto.']];
-// Quando os tijolos aparecem na prévia do próprio Orca: depende da impressora e da versão dele.
+  ['Quem fez', 'O PurgaLEGaL foi criado por Breno Corrêa (@reisda3d): a medida padrão, as conferências, o painel, o desenho 3D e a ajuda. Só a parte que divide a torre em blocos no arquivo de impressão vem do OrcaBricks, de Xalies (licença MIT), adaptada aqui. Se você tiver o plugin OrcaBricks, não ligue os dois juntos.']];
+// Quando os blocos aparecem na prévia do próprio Orca: depende da impressora e da versão dele.
 function avisoPrevia(TT) {
-  return TT.naPrevia ? 'Os tijolos entram ao fatiar e aparecem na prévia do Orca.' : TT.naPrevia === null ? 'Fatie para saber se o seu OrcaSlicer (' + TT.versaoOrca + ') já mostra os tijolos na prévia desta impressora. Se não mostrar, eles entram ao exportar ou enviar.' :
-    'No seu OrcaSlicer' + (TT.versaoOrca ? ' (' + TT.versaoOrca + ')' : '') + ', a prévia só mostra os tijolos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.' + (/^2\.[0-5]\./.test(TT.versaoOrca || '') ? ' Recomendado: OrcaSlicer 2.6.0 ou mais novo, assim que for lançado.' : '');
+  return TT.naPrevia ? 'Os blocos entram ao fatiar e aparecem na prévia do Orca.' : TT.naPrevia === null ? 'Fatie para saber se o seu OrcaSlicer (' + TT.versaoOrca + ') já mostra os blocos na prévia desta impressora. Se não mostrar, eles entram ao exportar ou enviar.' :
+    'No seu OrcaSlicer' + (TT.versaoOrca ? ' (' + TT.versaoOrca + ')' : '') + ', a prévia só mostra os blocos nas impressoras Bambu Lab. Nesta, eles entram ao exportar ou enviar e a prévia continua com a torre normal.' ;
 }
+function recomendarOrca(TT) { return !TT.naPrevia && TT.naPrevia !== null && /^2\.[0-5]\./.test(TT.versaoOrca || '') ? ' Recomendado: OrcaSlicer 2.6.0 ou mais novo, assim que for lançado.' : null; }
 function secaoTorre(raiz, titulo) {
   var TT = V.torre || {}, U = TT.ultima;
-  var a = secao(raiz, 'torre', titulo, !!TT.usando, !TT.usando ? 'desligada' : U ? (U.feito ? 'tijolos no último arquivo' : U.sem_torre ? 'última placa é de uma cor' : 'torre normal no último arquivo') : 'ligada');
-  var ajuda = h('button', {title: 'Como funciona', 'aria-label': 'Como funciona a torre em tijolos', 'aria-expanded': ajudaTorre ? 'true' : 'false',
+  var a = secao(raiz, 'torre', titulo, !!TT.usando, !TT.usando ? 'desligada' : U ? (U.feito ? 'blocos no último arquivo' : U.sem_torre ? 'última placa é de uma cor' : 'torre normal no último arquivo') : 'ligada');
+  var ajuda = h('button', {title: 'Como funciona', 'aria-label': 'Como funciona a torre em blocos', 'aria-expanded': ajudaTorre ? 'true' : 'false',
     on: {click: function () { ajudaTorre = !ajudaTorre; render(); }}}, [ajudaTorre ? '? Fechar ajuda' : '? Como funciona']);
   a.appendChild(h('div', {class: 'row'}, [ajuda]));
   if (ajudaTorre) a.appendChild(h('div', {class: 'note', id: 'ajudaTorre'}, AJUDA_TORRE.map(function (x) {
     return h('div', {style: 'margin:0 0 8px'}, [h('b', {}, [x[0]]), h('div', {class: 'small'}, [x[1]])]); })));
-  a.appendChild(h('div', {class: 'small muted'}, ['A torre de purga sai como tijolos de encaixar em vez de ir para o lixo. Se a torre for pequena ou não compensar (peça fina, por exemplo), sai a torre normal.']));
+  a.appendChild(h('div', {class: 'small muted'}, ['A torre de purga sai como blocos de encaixar em vez de ir para o lixo. Se a torre for pequena ou não compensar (peça fina, por exemplo), sai a torre normal.']));
   var RQ = TT.requisitos || [], faltam = RQ.filter(function (x) { return !x.ok; });
   if (faltam.length) {
-    a.appendChild(h('div', {class: 'note'}, [h('b', {}, ['Falta para os tijolos funcionarem:'])].concat(faltam.map(function (x) { return h('div', {class: 'small'}, ['✗ ' + x.texto]); }))));
+    a.appendChild(h('div', {class: 'note'}, [h('b', {}, ['Falta para os blocos funcionarem:'])].concat(faltam.map(function (x) { return h('div', {class: 'small'}, ['✗ ' + x.texto]); }))));
     if (faltam.some(function (x) { return Object.keys(x.corrigir).length; })) a.appendChild(h('div', {class: 'row'}, [b('Arrumar para mim', {cmd: 'arrumarTorre'}, true)]));
   } else if (RQ.length) a.appendChild(h('div', {class: 'small muted', title: RQ.map(function (x) { return '✓ ' + x.texto; }).join('\n')}, ['✓ Tudo certo com a configuração da torre.']));
   if (TT.previsao) a.appendChild(h('div', {class: 'small muted'}, [TT.previsao]));
   (TT.placas || []).forEach(function (p) {
     var g = p.feito && p.gramas != null ? ' Filamento: ' + p.gramas.toFixed(1).replace('.', ',') + ' g (torre normal: ' + p.normal.toFixed(1).replace('.', ',') + ' g).' : '';
     a.appendChild(h('div', {class: (p.sem_torre ? 'small muted' : 'note' + (p.feito ? ' ok' : ''))}, [h('b', {}, [(p.placa ? 'Placa ' + p.placa : 'Arquivo') + (p.quando ? ' · ' + p.quando : '') + ': ']),
-      (p.feito ? (p.previa ? 'ao exportar vai sair ' : 'vai sair ') + p.pecas.join(', ') + '.' : p.sem_torre ? 'uma cor só, não precisa de torre.' : (p.previa ? 'ao exportar fica a torre normal. ' : 'ficou a torre normal. ') + p.motivo) + g,
-      p.temDesenho ? h('div', {class: 'row'}, [b(p.svg ? 'Fechar o desenho' : 'Ver os tijolos', {cmd: 'verTijolos', arquivo: p.arquivo})]) : '',
-      p.svg ? h('img', {alt: 'Desenho dos tijolos desta placa, andar por andar', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg), style: 'display:block;width:100%;max-width:420px;margin:6px 0'}) : '',
+      p.feito ? (p.previa ? 'ao exportar vai sair ' : 'vai sair ') + p.pecas.join(', ') + '.' : p.sem_torre ? 'uma cor só, não precisa de torre.' : p.previa ? 'ao exportar fica a torre normal. ' : 'ficou a torre normal. ',
+      p.feito || p.sem_torre ? g : p.motivo,
+      p.temDesenho ? h('div', {class: 'row'}, [b(p.svg ? 'Fechar o desenho' : 'Ver os blocos', {cmd: 'verTijolos', arquivo: p.arquivo})]) : '',
+      p.svg ? h('img', {alt: 'Desenho dos blocos desta placa, andar por andar', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.svg.replace(/>(\d+º andar)</g, function (_, x) { return '>' + tx(x) + '<'; })), style: 'display:block;width:100%;max-width:420px;margin:6px 0'}) : '',
       p.svg ? h('div', {class: 'small muted'}, ['Os andares estão afastados só para você ver todos. As cores do desenho separam as peças; na impressão saem misturadas, com as sobras de cada troca.']) : '']));
   });
   if ((TT.placas || []).some(function (p) { return !p.feito && /torre é pequena/.test(p.motivo); }) && !TT.bambu) a.appendChild(h('div', {class: 'row'}, [b('Aumentar a torre', {cmd: 'aumentarTorre'}, true)]));
-  if (TT.usando && TT.podePrever) a.appendChild(h('div', {class: 'row'}, [b('Ver os tijolos antes de exportar', {cmd: 'preverTorre'}, true)]));
-  if (TT.usando && V.ocupado && /tijolos/.test(V.ocupado)) a.appendChild(h('div', {class: 'small'}, [V.ocupado]));
-  if (TT.usando) a.appendChild(h('div', {class: 'small muted'}, [avisoPrevia(TT)]));
-  a.appendChild(h('div', {class: 'row'}, [b(TT.usando ? 'Desligar os tijolos' : 'Ligar os tijolos', {cmd: 'ligarTorre', valor: !TT.usando}, !TT.usando)]));
+  if (TT.usando && TT.podePrever) a.appendChild(h('div', {class: 'row'}, [b('Ver os blocos antes de exportar', {cmd: 'preverTorre'}, true)]));
+  if (TT.usando && V.ocupado && /blocos/.test(V.ocupado)) a.appendChild(h('div', {class: 'small'}, [V.ocupado]));
+  if (TT.usando) a.appendChild(h('div', {class: 'small muted'}, [avisoPrevia(TT), recomendarOrca(TT)]));
+  a.appendChild(h('div', {class: 'row'}, [b(TT.usando ? 'Desligar os blocos' : 'Ligar os blocos', {cmd: 'ligarTorre', valor: !TT.usando}, !TT.usando)]));
 }
 """
 
@@ -743,7 +984,7 @@ class PainelTorre(PainelBase):
 
     def iniciar_torre(self):
         self.fatiado = None          # G-code temporário da última placa fatiada: {'caminho', 'placa'}
-        self.ver_torre = None        # placa com o desenho dos tijolos aberto
+        self.ver_torre = None        # placa com o desenho dos blocos aberto
         self.torres = []             # resultado de cada placa, a mais nova primeiro (cada placa tem a sua torre)
 
     def quantas_cores(self):
@@ -772,7 +1013,7 @@ class PainelTorre(PainelBase):
                     requisitos=lista, previsao=previsao_por_altura(*alturas_das_pecas()))
 
     def arrumar_torre(self, aumentar=False):
-        """Aplica no processo o que falta para os tijolos (ou dá mais espaço à torre)."""
+        """Aplica no processo o que falta para os blocos (ou dá mais espaço à torre)."""
         def trabalho():
             try:
                 t = self.vista_torre()
@@ -795,7 +1036,7 @@ class PainelTorre(PainelBase):
         threading.Thread(target=trabalho, daemon=True).start()
 
     def arrumar_parede(self):
-        """Fora da Bambu, a torre "retângulo" fica comprida e estreita; a "rib" sai quase quadrada, onde os tijolos cabem."""
+        """Fora da Bambu, a torre "retângulo" fica comprida e estreita; a "rib" sai quase quadrada, onde os blocos cabem."""
         t = torre_do_projeto()
         if not t or t.get('bambu') or t.get('parede') in ('', 'rib'):
             return False
@@ -810,17 +1051,17 @@ class PainelTorre(PainelBase):
                 gravar_plugins(ordem_dos_plugins(plugins_do_processo() or [], torre=bool(ligar)))
                 if ligar:
                     parede = self.arrumar_parede()
-                    self.avisar('PurgaLEGaL ligada.' + (' Mudei a parede da torre para "rib", que dá espaço para as peças: a torre muda de tamanho, confira o lugar dela na mesa.' if parede else '') +
+                    self.avisar('PurgaLEGaL ligado.' + (' Mudei a parede da torre para "Nervura" (rib), que dá espaço para as peças: a torre muda de tamanho, confira o lugar dela na mesa.' if parede else '') +
                                 ' Fatie de novo. Salve o perfil de processo para manter.', 'ok')
                 else:
                     antes = self.cfg.pop('torre_parede_antes', '')
                     if antes and not torre_do_projeto().get('bambu', True):
                         orca.host.preset.process.update('wipe_tower_wall_type', antes)
                     gravar_config(self.cfg)
-                    self.avisar('PurgaLEGaL desligada: volta a torre normal. Fatie de novo.', 'ok')
+                    self.avisar('PurgaLEGaL desligado: volta a torre normal. Fatie de novo.', 'ok')
             except Exception as e:
                 log('ligar torre: ' + traceback.format_exc())
-                self.avisar('Não consegui mudar: %s. Mude à mão: Processo > "Slicing Pipeline Plugin" > %s, antes dos outros.' % (e, NOME_TORRE), 'err')
+                self.avisar('Não consegui mudar: %s. Mude à mão: Processo > "Plugin de Pipeline de Fatiamento" > %s, antes dos outros.' % (e, NOME_TORRE), 'err')
             self.push()
         threading.Thread(target=trabalho, daemon=True).start()
 
@@ -851,16 +1092,16 @@ class PainelTorre(PainelBase):
             self.torres = [x for x in self.torres if not (x.get('previa') and x.get('placa') == placa)]
 
     def pode_prever(self, t):
-        """Quando os tijolos só entram ao exportar, vale o botão de ver antes."""
+        """Quando os blocos só entram ao exportar, vale o botão de ver antes."""
         f = self.fatiado
         return bool(f and not f['visto'] and not self.previa_nativa(t.get('bambu')) and f['placa'] == placa_atual())
 
     def prever_torre(self):
-        """Calcula os tijolos da placa já fatiada, sem mudar nenhum arquivo, e abre o desenho."""
+        """Calcula os blocos da placa já fatiada, sem mudar nenhum arquivo, e abre o desenho."""
         f = self.fatiado
         if not f or self.ocupado:
             return
-        self.ocupado = 'Calculando os tijolos... Num projeto grande leva cerca de 1 minuto.'
+        self.ocupado = 'Calculando os blocos... Num projeto grande leva cerca de 1 minuto.'
         self.push()
         def trabalho():
             try:
@@ -878,13 +1119,13 @@ class PainelTorre(PainelBase):
                 self.avisar('O arquivo fatiado não existe mais. Fatie de novo.', 'err')
             except Exception as e:
                 log('prever torre: ' + traceback.format_exc())
-                self.avisar('Não consegui calcular os tijolos (%s).' % e.__class__.__name__, 'err')
+                self.avisar('Não consegui calcular os blocos (%s).' % e.__class__.__name__, 'err')
             self.ocupado = ''
             self.push()
         threading.Thread(target=trabalho, daemon=True).start()
 
 def executar_torre(ctx, painel):
-    """Etapa do fatiamento: troca a torre por tijolos no arquivo. Qualquer problema: o G-code fica como estava."""
+    """Etapa do fatiamento: troca a torre por blocos no arquivo. Qualquer problema: o G-code fica como estava."""
     if ctx.step != orca.slicing.Step.psGCodePostProcess:
         return orca.ExecutionResult.success()
     try:
@@ -897,13 +1138,14 @@ def executar_torre(ctx, painel):
         log('torre: %s (%.0f s)' % (json.dumps({k: v for k, v in r.items() if k != 'desenho'}, ensure_ascii=False), time.time() - inicio))
     except Exception as e:
         log('torre: ' + traceback.format_exc())
-        r = {'feito': False, 'motivo': 'Deu erro ao montar os tijolos (%s).' % e.__class__.__name__, 'pecas': []}
+        r = {'feito': False, 'motivo': 'Deu erro ao montar os blocos (%s).' % e.__class__.__name__, 'pecas': []}
     r['quando'] = time.strftime('%H:%M')
     r['placa'] = placa_atual()
-    frase = ('Torre em tijolos: ' + ', '.join(r['pecas']) if r['feito'] else r['motivo'] if r.get('sem_torre') else
+    frase = ('Torre em blocos: ' + ', '.join(r['pecas']) if r['feito'] else r['motivo'] if r.get('sem_torre') else
              'Torre normal mantida. ' + r['motivo'])
     if r['placa']:
         frase = 'Placa %d: %s' % (r['placa'], frase)
+    frase = painel.traduzir(frase)
 
     def notificar():
         nivel = orca.host.ui.NotificationLevel
@@ -917,13 +1159,13 @@ def executar_torre(ctx, painel):
     return orca.ExecutionResult.success(frase[:400])
 
 
-JS = JS_BASE + JS_TORRE + r"""
+JS = JS_BASE + JS_IDIOMA + JS_TORRE + r"""
 function render() {
   var raiz = document.getElementById('app'); raiz.textContent = '';
-  raiz.appendChild(h('div', {class: 'topo'}, [h('h1', {}, ['PurgaLEGaL']),
-    NA_ABA ? null : h('button', {title: 'Fecha o painel e devolve o espaço. Os tijolos continuam ligados.', on: {click: function () { send({cmd: 'fechar'}); }}}, ['Fechar'])]));
+  raiz.appendChild(h('div', {class: 'topo'}, [h('h1', {}, ['PurgaLEGaL']), escolherIdioma(),
+    NA_ABA ? null : h('button', {title: 'Fecha o painel e devolve o espaço. Os blocos continuam ligados.', on: {click: function () { send({cmd: 'fechar'}); }}}, ['Fechar'])]));
   if (V.aviso) raiz.appendChild(h('div', {class: 'note ' + (V.avisoTipo || '')}, [V.aviso]));
-  secaoTorre(raiz, 'Tijolos');
+  secaoTorre(raiz, 'Blocos');
   if (!NA_ABA) {
   var a = secao(raiz, 'ajustes', 'Ajustes do painel', false, '');
   var lados = [['float', 'Flutuante'], ['right', 'Direita'], ['left', 'Esquerda'], ['bottom', 'Embaixo']];
@@ -933,47 +1175,50 @@ function render() {
   a.appendChild(h('div', {class: 'row small'}, [h('label', {}, [
     h('input', {type: 'checkbox', checked: !!V.abrirJunto, on: {change: function (e) { send({cmd: 'abrirJunto', valor: e.target.checked}); }}}, []),
     ' Abrir este painel junto com o Orca'])]));
-  a.appendChild(h('div', {class: 'small muted'}, ['Para abrir de novo depois de fechar: Plugins > "Abrir o painel PurgaLEGaL".']));
+  a.appendChild(h('div', {class: 'small muted'}, ['Para abrir de novo depois de fechar: Plugins > "PurgaLEGaL (painel / panel)".']));
   }
-  raiz.appendChild(h('div', {class: 'small muted'}, ['PurgaLEGaL v' + V.versao + ' · por Breno Corrêa · Instagram @reisda3d · motor OrcaBricks, de Xalies']));
+  raiz.appendChild(h('div', {class: 'small muted'}, ['PurgaLEGaL v' + V.versao + ' · criado por Breno Corrêa · Instagram @reisda3d']));
 }
-orca.onMessage(function (m) { if (m && m.view) { V = m.view; render(); } });
+orca.onMessage(function (m) { if (m && m.view) { V = m.view; document.documentElement.lang = V.idioma === 'en' ? 'en' : 'pt-BR'; render(); } });
 window.addEventListener('load', function () { send({cmd: 'ready'}); });
 """
 
 
 # Tela do botão de configuração do Processo. Ali o Orca não deixa o plugin receber cliques: só mostra como está e explica.
-JS_PROCESSO = JS_BASE + JS_TORRE + r"""
+JS_PROCESSO = JS_BASE + JS_IDIOMA + JS_TORRE + r"""
 function render() {
   var T = V.torre, raiz = document.getElementById('app'); raiz.textContent = '';
   raiz.appendChild(h('h1', {}, ['PurgaLEGaL']));
-  raiz.appendChild(h('div', {class: 'small muted'}, ['Com "PurgaLEGaL" na lista de plugins do Processo, a torre de purga sai como tijolos de encaixar. Para desligar, tire da lista. Salve o perfil de processo para manter.']));
+  raiz.appendChild(h('div', {class: 'small muted'}, ['Com "PurgaLEGaL" na lista de plugins do Processo, a torre de purga sai como blocos de encaixar. Para desligar, tire da lista. Salve o perfil de processo para manter.']));
   var faltam = (T.requisitos || []).filter(function (x) { return !x.ok; });
-  if (faltam.length) raiz.appendChild(h('div', {class: 'note'}, [h('b', {}, ['Falta para os tijolos funcionarem:'])].concat(faltam.map(function (x) { return h('div', {class: 'small'}, ['✗ ' + x.texto + (x.corrigir.wipe_tower_wall_type ? '. Mude a parede da torre para "' + x.corrigir.wipe_tower_wall_type + '".' : '')]); }))));
+  if (faltam.length) raiz.appendChild(h('div', {class: 'note'}, [h('b', {}, ['Falta para os blocos funcionarem:'])].concat(faltam.map(function (x) { return h('div', {class: 'small'}, ['✗ ' + x.texto + (x.corrigir.wipe_tower_wall_type ? '. Mude a parede da torre para "Nervura" (rib).' : '')]); }))));
   else if ((T.requisitos || []).length) raiz.appendChild(h('div', {class: 'note ok'}, ['✓ Tudo certo com a configuração da torre.']));
   if (T.previsao) raiz.appendChild(h('div', {class: 'small muted'}, [T.previsao]));
-  if (T.naPrevia !== undefined) raiz.appendChild(h('div', {class: 'note'}, [avisoPrevia(T)]));
-  raiz.appendChild(h('div', {class: 'note'}, ['Não há medida para ajustar: ela é fixa, para as peças de impressões diferentes encaixarem. Para ver o desenho dos tijolos: aba "PurgaLEGaL", no alto do Orca.']));
+  if (T.naPrevia !== undefined) raiz.appendChild(h('div', {class: 'note'}, [avisoPrevia(T), recomendarOrca(T)]));
+  raiz.appendChild(h('div', {class: 'note'}, ['Não há medida para ajustar: ela é fixa, para as peças de impressões diferentes encaixarem. Para ver o desenho dos blocos: aba "PurgaLEGaL", no alto do Orca.']));
   raiz.appendChild(h('h2', {}, ['Como funciona']));
   AJUDA_TORRE.forEach(function (x) {
-    if (x[0] === 'Como usar') x = [x[0], '1. Ligue a torre de purga em Multimaterial. 2. Deixe "PurgaLEGaL" na lista de plugins do Processo, em primeiro. 3. Fora da Bambu, mude a parede da torre para "rib" e confira o lugar dela na mesa. 4. Fatie. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie.'];
+    if (x[0] === 'Como usar') x = [x[0], '1. Ligue a torre de purga em Multimaterial. 2. Deixe "PurgaLEGaL" na lista de plugins do Processo, em primeiro. 3. Fora da Bambu, mude a parede da torre para "Nervura" (rib) e confira o lugar dela na mesa. 4. Fatie. Na Bambu já entra ao fatiar; nas outras impressoras, exporte ou envie.'];
     if (x[0] === 'Tamanho da torre') x = [x[0], x[1].replace('o plugin escolhe essa parede sozinho', 'escolha essa parede')];
     raiz.appendChild(h('div', {style: 'margin:0 0 8px'}, [h('b', {}, [x[0]]), h('div', {class: 'small'}, [x[1]])])); });
-  raiz.appendChild(h('div', {class: 'small muted'}, ['PurgaLEGaL v' + V.versao + ' · por Breno Corrêa · Instagram @reisda3d · motor OrcaBricks, de Xalies']));
+  raiz.appendChild(h('div', {class: 'small muted'}, ['PurgaLEGaL v' + V.versao + ' · criado por Breno Corrêa · Instagram @reisda3d']));
 }
 """
 
 
-def pagina_do_processo(torre):
-    dados = json.dumps({'torre': torre, 'versao': VERSAO}, ensure_ascii=False).replace('<', '\\u003c')
-    return ('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>' + CSS + '</style></head><body><div id="app"></div>'
+LANG = {'pt': 'pt-BR', 'en': 'en'}
+
+
+def pagina_do_processo(torre, idioma='pt'):
+    dados = json.dumps({'torre': torre, 'idioma': idioma, 'versao': VERSAO}, ensure_ascii=False).replace('<', '\\u003c')
+    return ('<!DOCTYPE html><html lang="' + LANG[idioma] + '"><head><meta charset="utf-8"><style>' + CSS + '</style></head><body><div id="app"></div>'
             '<script>' + JS_PROCESSO + 'V = ' + dados + '; render();</script></body></html>')
 
 
-def pagina(aba=False):
+def pagina(aba=False, idioma='pt'):
     estilo = CSS + ('#app { max-width: 680px; margin: 0 auto; }' if aba else '')
-    return ('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>' + estilo + '</style></head><body><div id="app">'
-            '<p>Carregando...</p></div><script>var NA_ABA = ' + ('true' if aba else 'false') + ';' + JS + '</script></body></html>')
+    return ('<!DOCTYPE html><html lang="' + LANG[idioma] + '"><head><meta charset="utf-8"><style>' + estilo + '</style></head><body><div id="app">'
+            '<p>' + ('Loading...' if idioma == 'en' else 'Carregando...') + '</p></div><script>var NA_ABA = ' + ('true' if aba else 'false') + ';' + JS + '</script></body></html>')
 
 
 class Painel(PainelTorre):
@@ -987,6 +1232,20 @@ class Painel(PainelTorre):
         self.trava = threading.RLock()
         self.iniciar_torre()
 
+    def ler_idioma(self):
+        """Chamado quando o Orca abre ou mexe na tela. Guarda o que ele disse: fora da tela ele não responde."""
+        novo = idioma_do_orca()
+        if novo and novo != self.cfg.get('idioma_orca'):
+            self.cfg['idioma_orca'] = novo; gravar_config(self.cfg)
+        return self.idioma()
+
+    def idioma(self):
+        """O escolhido na aba vale sempre; sem escolha, o do Orca."""
+        return self.cfg['idioma'] or self.cfg.get('idioma_orca') or 'en'
+
+    def traduzir(self, texto):
+        return em_ingles(texto) if self.idioma() == 'en' else texto
+
     def quantas_cores(self):
         try:
             v = orca.host.preset_bundle().full_config_value('filament_colour')
@@ -998,7 +1257,7 @@ class Painel(PainelTorre):
     def view(self):
         return {'torre': self.vista_torre(), 'ocupado': self.ocupado, 'aviso': self.aviso, 'avisoTipo': self.aviso_tipo,
                 'secoes': self.secoes, 'abrirJunto': bool(self.cfg.get('abrir_junto')), 'versao': VERSAO,
-                'lado': self.cfg['lado']}
+                'lado': self.cfg['lado'], 'idioma': self.idioma(), 'idiomaEscolhido': self.cfg['idioma']}
 
     def push(self):
         super().push()
@@ -1009,6 +1268,7 @@ class Painel(PainelTorre):
                 log('push da aba: ' + traceback.format_exc())
 
     def abrir(self):
+        self.ler_idioma()
         if self.win is not None and self.win.is_open():
             self.win.show(); self.push(); return
         ui = orca.host.ui
@@ -1020,10 +1280,10 @@ class Painel(PainelTorre):
                 self.win = None
         if hasattr(ui, 'create_dock_panel'):
             lado = self.cfg['lado']
-            self.win = ui.create_dock_panel(html=pagina(), title=TITULO, width=420, height=300 if lado == 'bottom' else 760,
+            self.win = ui.create_dock_panel(html=pagina(idioma=self.idioma()), title=TITULO, width=420, height=300 if lado == 'bottom' else 760,
                                             on_message=self._msg, on_close=fechou, dock=lado)
         else:
-            self.win = ui.create_window(html=pagina(), title=TITULO, width=560, height=760, on_message=self._msg, on_close=fechou,
+            self.win = ui.create_window(html=pagina(idioma=self.idioma()), title=TITULO, width=560, height=760, on_message=self._msg, on_close=fechou,
                                         style=ui.WINDOW_MODELESS)
 
     def fechar(self):
@@ -1054,6 +1314,11 @@ class Painel(PainelTorre):
                     self.fechar(); return
                 elif cmd == 'lado':
                     self.mudar_lado(m.get('valor')); return
+                elif cmd == 'ready':
+                    self.ler_idioma()
+                elif cmd == 'idioma':
+                    if m.get('valor') in ('', 'pt', 'en'):
+                        self.cfg['idioma'] = m['valor']; gravar_config(self.cfg); self.ler_idioma()
                 elif cmd == 'secao':
                     self.secoes[str(m.get('id'))] = bool(m.get('valor'))
                 elif cmd == 'abrirJunto':
@@ -1080,15 +1345,16 @@ EV_MUDOU = _eventos('PresetSelected', 'ObjectAdded', 'ObjectChanged', 'PlateSele
 
 class AbrirPainel(orca.script.ScriptPluginCapabilityBase):
     def get_name(self):
-        return 'Abrir o painel PurgaLEGaL'
+        return 'PurgaLEGaL (painel / panel)'
 
     def execute(self):
         painel().abrir()
-        return orca.ExecutionResult.success('Painel aberto')
+        return orca.ExecutionResult.success(painel().traduzir('Painel aberto'))
 
     def on_lifecycle_event(self, event, ctx=None):
         try:
             p = painel()
+            p.ler_idioma()
             if event in EV_ABRIR:
                 p.torres, p.fatiado = [], None
                 if p.cfg.get('abrir_junto'):
@@ -1125,7 +1391,7 @@ if hasattr(getattr(orca, 'slicing', None), 'SlicingPipelineCapabilityBase'):
             except Exception:
                 log('configuração no processo: ' + traceback.format_exc())
                 torre = {}
-            return pagina_do_processo(torre)
+            return pagina_do_processo(torre, painel().ler_idioma())
 
 
 AbaTijolos = None
@@ -1149,7 +1415,7 @@ if hasattr(getattr(orca, 'pages', None), 'PagesPluginCapabilityBase'):
             p = painel()
             p.aba = self
             p.ler_versao_orca()
-            return pagina(aba=True)
+            return pagina(aba=True, idioma=p.ler_idioma())
 
         def on_message(self, data):
             p = painel()
